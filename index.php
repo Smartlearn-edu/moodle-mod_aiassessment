@@ -39,7 +39,7 @@ $PAGE->set_heading(format_string($course->fullname));
 $PAGE->set_context($context);
 
 // Trigger instances list viewed event.
-$event = \core\event\course_module_instance_list_viewed::create([
+$event = \mod_aiassessment\event\course_module_instance_list_viewed::create([
     'context' => $context,
 ]);
 $event->add_record_snapshot('course', $course);

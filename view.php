@@ -45,7 +45,7 @@ $PAGE->set_context($context);
 $isgrader = has_capability('mod/aiassessment:grade', $context);
 
 // Trigger course module viewed event.
-$event = \core\event\course_module_viewed::create([
+$event = \mod_aiassessment\event\course_module_viewed::create([
     'objectid' => $assessment->id,
     'context'  => $context,
 ]);
