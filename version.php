@@ -25,7 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'mod_aiassessment';
-$plugin->version   = 2026090801;
+$plugin->version   = 2026090802;
 $plugin->requires  = 2024100700; // Moodle 4.5+
 $plugin->maturity  = MATURITY_ALPHA;
-$plugin->release   = '1.0.0 (Build 2026090801)';
+$plugin->release   = '1.0.1 (Build 2026090802)';

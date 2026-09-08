@@ -39,6 +39,9 @@ $PAGE->set_heading(format_string($course->fullname));
 $PAGE->set_context($context);
 
 // Trigger instances list viewed event.
+if (!class_exists('\mod_aiassessment\event\course_module_instance_list_viewed')) {
+    require_once(__DIR__ . '/classes/event/course_module_instance_list_viewed.php');
+}
 $event = \mod_aiassessment\event\course_module_instance_list_viewed::create([
     'context' => $context,
 ]);
