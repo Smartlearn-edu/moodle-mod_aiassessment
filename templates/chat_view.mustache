@@ -1,0 +1,146 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_ai_assessment/chat_view
+
+    Interactive student AI oral examination dialogue interface.
+}}
+<div class="ai-assessment-wrapper container-fluid p-0">
+    <div id="ai-chat-container" class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        {{! Header Bar }}
+        <div class="card-header bg-white border-bottom p-3 d-flex flex-wrap justify-content-between align-items-center">
+            <div class="d-flex align-items-center mb-2 mb-md-0">
+                <div class="ai-header-icon bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 44px; height: 44px;">
+                    <i class="fa fa-robot fa-lg"></i>
+                </div>
+                <div>
+                    <h5 class="mb-0 fw-bold">{{assessmentname}}</h5>
+                    <small class="text-muted">
+                        {{#unlimitedattempts}}
+                            {{#str}} unlimited_badge, mod_ai_assessment, {"current": {{attemptnumber}}} {{/str}}
+                        {{/unlimitedattempts}}
+                        {{^unlimitedattempts}}
+                            {{#str}} attempt_number_badge, mod_ai_assessment, {"current": {{attemptnumber}}, "max": {{maxattempts}}} {{/str}}
+                        {{/unlimitedattempts}}
+                        {{#hasdoc}}
+                            <span class="badge bg-light text-secondary ms-2"><i class="fa fa-file-text-o me-1"></i>Reference Document Active</span>
+                        {{/hasdoc}}
+                    </small>
+                </div>
+            </div>
+            <div class="d-flex align-items-center">
+                <span id="ai-chat-turn-badge" class="badge bg-secondary rounded-pill px-3 py-2 me-2">
+                    {{#str}} turns_badge, mod_ai_assessment, {"current": {{turns_count}}, "max": {{max_turns}}} {{/str}}
+                </span>
+                <button id="ai-chat-submit-btn" class="btn btn-sm btn-outline-success rounded-pill px-3" 
+                        data-confirm="{{#str}} submit_confirm_message, mod_ai_assessment {{/str}}"
+                        {{^can_submit}}disabled{{/can_submit}}>
+                    <i class="fa fa-check-circle me-1"></i>{{#str}} submit_assessment_btn, mod_ai_assessment {{/str}}
+                </button>
+            </div>
+        </div>
+
+        {{! Messages Stream Window }}
+        <div id="ai-chat-messages" class="card-body p-4 overflow-auto position-relative" style="height: 520px; background: #f8fafc;">
+            {{#messages}}
+                <div class="ai-message-row {{#is_user}}justify-content-end{{/is_user}}{{^is_user}}justify-content-start{{/is_user}} d-flex mb-3">
+                    <div class="ai-bubble {{#is_user}}ai-bubble-user{{/is_user}}{{^is_user}}ai-bubble-assistant{{/is_user}} p-3 shadow-sm rounded-4">
+                        <div class="ai-bubble-header d-flex align-items-center mb-1 small text-muted">
+                            <i class="fa {{#is_user}}fa-user{{/is_user}}{{^is_user}}fa-robot{{/is_user}} me-1"></i>
+                            <strong>{{#is_user}}You{{/is_user}}{{^is_user}}AI Examiner{{/is_user}}</strong>
+                            <span class="ms-auto ps-2">{{formatted_time}}</span>
+                        </div>
+                        <div class="ai-bubble-body">{{{content}}}</div>
+                    </div>
+                </div>
+            {{/messages}}
+
+            {{! Typing Indicator Bubble }}
+            <div id="ai-chat-typing-indicator" class="ai-message-row justify-content-start d-flex mb-3 d-none">
+                <div class="ai-bubble ai-bubble-assistant p-3 shadow-sm rounded-4">
+                    <div class="d-flex align-items-center text-muted small">
+                        <i class="fa fa-robot me-2"></i>
+                        <span>{{#str}} ai_typing, mod_ai_assessment {{/str}}</span>
+                        <div class="ai-typing-dots ms-2">
+                            <span></span><span></span><span></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {{! Evaluating Overlay }}
+            <div id="ai-chat-evaluating-overlay" class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center bg-white bg-opacity-75 d-none" style="z-index: 20;">
+                <div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;"></div>
+                <h5 class="fw-bold">{{#str}} evaluating_title, mod_ai_assessment {{/str}}</h5>
+                <p class="text-muted small text-center px-4" style="max-width: 480px;">{{#str}} evaluating_desc, mod_ai_assessment {{/str}}</p>
+            </div>
+        </div>
+
+        {{! Input & Send Footer Bar }}
+        <div class="card-footer bg-white border-top p-3">
+            <div class="input-group align-items-center">
+                <textarea id="ai-chat-input" class="form-control rounded-4 border-1 shadow-sm px-3 py-2" 
+                          rows="1" placeholder="{{#str}} type_message_placeholder, mod_ai_assessment {{/str}}" 
+                          style="resize: none; max-height: 160px;"></textarea>
+                <button id="ai-chat-send-btn" class="btn btn-primary rounded-circle ms-2 d-flex align-items-center justify-content-center shadow-sm" 
+                        style="width: 44px; height: 44px;" title="{{#str}} send_btn, mod_ai_assessment {{/str}}">
+                    <i class="fa fa-paper-plane"></i>
+                </button>
+            </div>
+            <div class="d-flex justify-content-between mt-2 px-1">
+                <small class="text-muted">
+                    <i class="fa fa-info-circle me-1"></i>{{ending_help_text}}
+                </small>
+            </div>
+        </div>
+    </div>
+
+    {{! Hidden Evaluation View for seamless in-place transition }}
+    <div id="ai-results-container" class="d-none">
+        <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+            <div class="text-center mb-4">
+                <div class="display-4 fw-bold text-primary mb-1"><span id="ai-result-score">--</span> <span class="fs-4 text-muted">/ {{maxgrade}}</span></div>
+                <h4 class="fw-bold">{{#str}} results_title, mod_ai_assessment {{/str}}</h4>
+            </div>
+
+            <div class="mb-4">
+                <h6 class="fw-bold"><i class="fa fa-commenting-o me-2"></i>{{#str}} feedback_summary_title, mod_ai_assessment {{/str}}</h6>
+                <div id="ai-result-summary" class="p-3 bg-light rounded-3"></div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <h6 class="fw-bold"><i class="fa fa-sliders me-2"></i>{{#str}} rubric_breakdown_title, mod_ai_assessment {{/str}}</h6>
+                    <div id="ai-result-criteria"></div>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <h6 class="fw-bold"><i class="fa fa-thumbs-up me-2 text-success"></i>{{#str}} strengths_title, mod_ai_assessment {{/str}}</h6>
+                    <ul id="ai-result-strengths" class="list-group list-group-flush mb-3"></ul>
+
+                    <h6 class="fw-bold"><i class="fa fa-line-chart me-2 text-warning"></i>{{#str}} improvements_title, mod_ai_assessment {{/str}}</h6>
+                    <ul id="ai-result-improvements" class="list-group list-group-flush"></ul>
+                </div>
+            </div>
+
+            <div class="text-center mt-3 pt-3 border-top">
+                <a href="{{refreshurl}}" class="btn btn-primary px-4 rounded-pill">
+                    <i class="fa fa-refresh me-1"></i>Continue
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

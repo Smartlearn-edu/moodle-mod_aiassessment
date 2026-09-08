@@ -1,0 +1,140 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_ai_assessment/results_view
+
+    Full evaluation report view for student attempt.
+}}
+<div class="ai-assessment-results container-fluid p-0">
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+        <div class="card-header bg-white border-bottom p-4 d-flex flex-wrap justify-content-between align-items-center">
+            <div>
+                <h4 class="mb-1 fw-bold text-dark">{{assessmentname}}</h4>
+                <div class="text-muted small">
+                    <span>{{#str}} attempt_num, mod_ai_assessment {{/str}}: <strong>#{{attemptnumber}}</strong></span>
+                    <span class="mx-2">•</span>
+                    <span>Completed on {{completed_date}}</span>
+                </div>
+            </div>
+            <div class="d-flex align-items-center mt-2 mt-md-0">
+                {{#is_passed}}
+                    <span class="badge bg-success fs-6 px-3 py-2 rounded-pill me-2"><i class="fa fa-check me-1"></i>{{#str}} pass_badge, mod_ai_assessment {{/str}}</span>
+                {{/is_passed}}
+                {{^is_passed}}
+                    <span class="badge bg-secondary fs-6 px-3 py-2 rounded-pill me-2">{{#str}} fail_badge, mod_ai_assessment {{/str}}</span>
+                {{/is_passed}}
+
+                <a href="{{exporturl}}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                    <i class="fa fa-file-pdf-o me-1"></i>{{#str}} export_pdf_btn, mod_ai_assessment {{/str}}
+                </a>
+            </div>
+        </div>
+
+        <div class="card-body p-4">
+            {{! Primary Score Banner }}
+            <div class="row align-items-center bg-light rounded-4 p-4 mb-4">
+                <div class="col-md-4 text-center border-end-md">
+                    <div class="display-4 fw-bold text-primary mb-0">{{final_grade}}</div>
+                    <div class="text-muted small">out of {{maxgrade}} points ({{raw_grade}}%)</div>
+                </div>
+                <div class="col-md-8 ps-md-4 mt-3 mt-md-0">
+                    {{#teacher_override}}
+                        <div class="alert alert-info py-2 px-3 mb-2 small rounded-3">
+                            <i class="fa fa-user-circle me-1"></i>{{#str}} teacher_override_notice, mod_ai_assessment {{/str}}
+                        </div>
+                    {{/teacher_override}}
+                    <h6 class="fw-bold mb-1"><i class="fa fa-commenting-o me-2"></i>{{#str}} feedback_summary_title, mod_ai_assessment {{/str}}</h6>
+                    <p class="text-muted mb-0 small">{{feedback_summary}}</p>
+                    {{#teacher_feedback}}
+                        <div class="mt-2 pt-2 border-top">
+                            <strong class="small text-dark">{{#str}} teacher_feedback_title, mod_ai_assessment {{/str}}:</strong>
+                            <p class="small text-muted mb-0">{{teacher_feedback}}</p>
+                        </div>
+                    {{/teacher_feedback}}
+                </div>
+            </div>
+
+            {{! Rubric Criteria & Insights }}
+            <div class="row">
+                <div class="col-lg-6 mb-4">
+                    <h5 class="fw-bold mb-3"><i class="fa fa-sliders text-primary me-2"></i>{{#str}} rubric_breakdown_title, mod_ai_assessment {{/str}}</h5>
+                    {{#criteria}}
+                        <div class="card border-0 bg-light rounded-3 p-3 mb-2 shadow-xs">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="fw-bold text-dark">{{name}}</span>
+                                <span class="badge bg-primary rounded-pill">{{score}}%</span>
+                            </div>
+                            <small class="text-muted">{{feedback}}</small>
+                        </div>
+                    {{/criteria}}
+                </div>
+
+                <div class="col-lg-6 mb-4">
+                    <h5 class="fw-bold mb-3"><i class="fa fa-thumbs-up text-success me-2"></i>{{#str}} strengths_title, mod_ai_assessment {{/str}}</h5>
+                    <ul class="list-group list-group-flush mb-4">
+                        {{#strengths}}
+                            <li class="list-group-item bg-transparent ps-0 py-2 border-0 text-success small">
+                                <i class="fa fa-check-circle me-2"></i>{{.}}
+                            </li>
+                        {{/strengths}}
+                    </ul>
+
+                    <h5 class="fw-bold mb-3"><i class="fa fa-line-chart text-warning me-2"></i>{{#str}} improvements_title, mod_ai_assessment {{/str}}</h5>
+                    <ul class="list-group list-group-flush">
+                        {{#improvements}}
+                            <li class="list-group-item bg-transparent ps-0 py-2 border-0 text-dark small">
+                                <i class="fa fa-arrow-circle-up text-warning me-2"></i>{{.}}
+                            </li>
+                        {{/improvements}}
+                    </ul>
+                </div>
+            </div>
+
+            {{! Collapsible Verbatim Transcript }}
+            <div class="mt-4 pt-3 border-top">
+                <div class="accordion" id="transcriptAccordion">
+                    <div class="accordion-item border-0 bg-light rounded-3">
+                        <h2 class="accordion-header" id="headingTranscript">
+                            <button class="accordion-button collapsed bg-light rounded-3 fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTranscript" aria-expanded="false" aria-controls="collapseTranscript">
+                                <i class="fa fa-comments-o me-2 text-primary"></i>{{#str}} transcript_title, mod_ai_assessment {{/str}} ({{message_count}} messages)
+                            </button>
+                        </h2>
+                        <div id="collapseTranscript" class="accordion-collapse collapse p-3" aria-labelledby="headingTranscript" data-bs-parent="#transcriptAccordion">
+                            {{#messages}}
+                                <div class="ai-message-row {{#is_user}}justify-content-end{{/is_user}}{{^is_user}}justify-content-start{{/is_user}} d-flex mb-2">
+                                    <div class="ai-bubble {{#is_user}}ai-bubble-user{{/is_user}}{{^is_user}}ai-bubble-assistant{{/is_user}} p-2 px-3 shadow-xs rounded-4 small">
+                                        <strong>{{#is_user}}You{{/is_user}}{{^is_user}}AI Examiner{{/is_user}}:</strong>
+                                        <div>{{{content}}}</div>
+                                    </div>
+                                </div>
+                            {{/messages}}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {{! Retry Button if attempts remain }}
+            {{#can_retake}}
+                <div class="text-center mt-4 pt-3">
+                    <a href="{{retakeurl}}" class="btn btn-primary rounded-pill px-4">
+                        <i class="fa fa-repeat me-1"></i>{{#str}} retake_assessment, mod_ai_assessment {{/str}}
+                    </a>
+                </div>
+            {{/can_retake}}
+        </div>
+    </div>
+</div>
