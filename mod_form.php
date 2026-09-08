@@ -15,9 +15,9 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Activity settings form for mod_ai_assessment.
+ * Activity settings form for mod_aiassessment.
  *
- * @package     mod_ai_assessment
+ * @package     mod_aiassessment
  * @copyright   2025 Mohammad Nabil <mohammad@smartlearn.education>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -29,7 +29,7 @@ require_once($CFG->dirroot . '/course/moodleform_mod.php');
 /**
  * Module settings form.
  */
-class mod_ai_assessment_mod_form extends moodleform_mod {
+class mod_aiassessment_mod_form extends moodleform_mod {
     /**
      * Defines the form elements.
      */
@@ -55,67 +55,67 @@ class mod_ai_assessment_mod_form extends moodleform_mod {
 
         // -------------------------------------------------------------------------------
         // Section: Assessment Prompt & AI Persona.
-        $mform->addElement('header', 'prompt_settings', get_string('prompt_settings', 'mod_ai_assessment'));
+        $mform->addElement('header', 'prompt_settings', get_string('prompt_settings', 'mod_aiassessment'));
 
-        $mform->addElement('textarea', 'prompt', get_string('prompt', 'mod_ai_assessment'), ['rows' => 6, 'cols' => 60]);
+        $mform->addElement('textarea', 'prompt', get_string('prompt', 'mod_aiassessment'), ['rows' => 6, 'cols' => 60]);
         $mform->setType('prompt', PARAM_RAW);
         $mform->addRule('prompt', null, 'required', null, 'client');
-        $mform->addHelpButton('prompt', 'prompt', 'mod_ai_assessment');
+        $mform->addHelpButton('prompt', 'prompt', 'mod_aiassessment');
 
-        $mform->addElement('textarea', 'examiner_persona', get_string('examiner_persona', 'mod_ai_assessment'), ['rows' => 4, 'cols' => 60]);
+        $mform->addElement('textarea', 'examiner_persona', get_string('examiner_persona', 'mod_aiassessment'), ['rows' => 4, 'cols' => 60]);
         $mform->setType('examiner_persona', PARAM_RAW);
-        $mform->addHelpButton('examiner_persona', 'examiner_persona', 'mod_ai_assessment');
+        $mform->addHelpButton('examiner_persona', 'examiner_persona', 'mod_aiassessment');
         $mform->setDefault('examiner_persona', 'You are an academic examiner conducting an oral exam (viva voce). Your tone is encouraging yet rigorous. Ask probing questions one at a time. Challenge assumptions politely and verify depth of understanding.');
 
-        $mform->addElement('textarea', 'rubric', get_string('rubric', 'mod_ai_assessment'), ['rows' => 6, 'cols' => 60]);
+        $mform->addElement('textarea', 'rubric', get_string('rubric', 'mod_aiassessment'), ['rows' => 6, 'cols' => 60]);
         $mform->setType('rubric', PARAM_RAW);
         $mform->addRule('rubric', null, 'required', null, 'client');
-        $mform->addHelpButton('rubric', 'rubric', 'mod_ai_assessment');
+        $mform->addHelpButton('rubric', 'rubric', 'mod_aiassessment');
         $mform->setDefault('rubric', "1. Conceptual Understanding (40%): Demonstrates accurate knowledge of core concepts.\n2. Critical Thinking & Reasoning (30%): Analyzes problems logically and justifies assertions.\n3. Application & Synthesis (30%): Relates principles to real-world scenarios or concrete examples.");
 
         $openingoptions = [
-            'ai_generated' => get_string('opening_ai_generated', 'mod_ai_assessment'),
-            'custom'       => get_string('opening_custom', 'mod_ai_assessment'),
+            'ai_generated' => get_string('opening_ai_generated', 'mod_aiassessment'),
+            'custom'       => get_string('opening_custom', 'mod_aiassessment'),
         ];
-        $mform->addElement('select', 'opening_mode', get_string('opening_mode', 'mod_ai_assessment'), $openingoptions);
+        $mform->addElement('select', 'opening_mode', get_string('opening_mode', 'mod_aiassessment'), $openingoptions);
         $mform->setDefault('opening_mode', 'ai_generated');
-        $mform->addHelpButton('opening_mode', 'opening_mode', 'mod_ai_assessment');
+        $mform->addHelpButton('opening_mode', 'opening_mode', 'mod_aiassessment');
 
-        $mform->addElement('textarea', 'custom_opening', get_string('custom_opening', 'mod_ai_assessment'), ['rows' => 3, 'cols' => 60]);
+        $mform->addElement('textarea', 'custom_opening', get_string('custom_opening', 'mod_aiassessment'), ['rows' => 3, 'cols' => 60]);
         $mform->setType('custom_opening', PARAM_TEXT);
-        $mform->addHelpButton('custom_opening', 'custom_opening', 'mod_ai_assessment');
+        $mform->addHelpButton('custom_opening', 'custom_opening', 'mod_aiassessment');
         $mform->hideIf('custom_opening', 'opening_mode', 'neq', 'custom');
 
         // -------------------------------------------------------------------------------
         // Section: Dialogue Flow & Ending Rules.
-        $mform->addElement('header', 'dialogue_flow_settings', get_string('dialogue_flow_settings', 'mod_ai_assessment'));
+        $mform->addElement('header', 'dialogue_flow_settings', get_string('dialogue_flow_settings', 'mod_aiassessment'));
 
-        $defaultending = get_config('mod_ai_assessment', 'default_ending_mode') ?: 'student_submit';
+        $defaultending = get_config('mod_aiassessment', 'default_ending_mode') ?: 'student_submit';
         $endingoptions = [
-            'student_submit' => get_string('ending_student_submit', 'mod_ai_assessment'),
-            'fixed_turns'    => get_string('ending_fixed_turns', 'mod_ai_assessment'),
-            'ai_driven'      => get_string('ending_ai_driven', 'mod_ai_assessment'),
+            'student_submit' => get_string('ending_student_submit', 'mod_aiassessment'),
+            'fixed_turns'    => get_string('ending_fixed_turns', 'mod_aiassessment'),
+            'ai_driven'      => get_string('ending_ai_driven', 'mod_aiassessment'),
         ];
-        $mform->addElement('select', 'ending_mode', get_string('ending_mode', 'mod_ai_assessment'), $endingoptions);
+        $mform->addElement('select', 'ending_mode', get_string('ending_mode', 'mod_aiassessment'), $endingoptions);
         $mform->setDefault('ending_mode', $defaultending);
-        $mform->addHelpButton('ending_mode', 'ending_mode', 'mod_ai_assessment');
+        $mform->addHelpButton('ending_mode', 'ending_mode', 'mod_aiassessment');
 
-        $defaultmin = (int)(get_config('mod_ai_assessment', 'default_min_turns') ?: 3);
-        $mform->addElement('text', 'min_turns', get_string('min_turns', 'mod_ai_assessment'), ['size' => 4]);
+        $defaultmin = (int)(get_config('mod_aiassessment', 'default_min_turns') ?: 3);
+        $mform->addElement('text', 'min_turns', get_string('min_turns', 'mod_aiassessment'), ['size' => 4]);
         $mform->setType('min_turns', PARAM_INT);
         $mform->setDefault('min_turns', $defaultmin);
-        $mform->addHelpButton('min_turns', 'min_turns', 'mod_ai_assessment');
+        $mform->addHelpButton('min_turns', 'min_turns', 'mod_aiassessment');
         $mform->hideIf('min_turns', 'ending_mode', 'eq', 'fixed_turns');
 
-        $defaultmax = (int)(get_config('mod_ai_assessment', 'default_max_turns') ?: 8);
-        $mform->addElement('text', 'max_turns', get_string('max_turns', 'mod_ai_assessment'), ['size' => 4]);
+        $defaultmax = (int)(get_config('mod_aiassessment', 'default_max_turns') ?: 8);
+        $mform->addElement('text', 'max_turns', get_string('max_turns', 'mod_aiassessment'), ['size' => 4]);
         $mform->setType('max_turns', PARAM_INT);
         $mform->setDefault('max_turns', $defaultmax);
-        $mform->addHelpButton('max_turns', 'max_turns', 'mod_ai_assessment');
+        $mform->addHelpButton('max_turns', 'max_turns', 'mod_aiassessment');
 
         // -------------------------------------------------------------------------------
         // Section: Reference Material & Documents (PDF / DOCX).
-        $mform->addElement('header', 'document_settings', get_string('document_settings', 'mod_ai_assessment'));
+        $mform->addElement('header', 'document_settings', get_string('document_settings', 'mod_aiassessment'));
 
         $filemanageroptions = [
             'subdirs'        => 0,
@@ -123,37 +123,37 @@ class mod_ai_assessment_mod_form extends moodleform_mod {
             'maxfiles'       => 1,
             'accepted_types' => ['.pdf', '.docx', '.txt'],
         ];
-        $mform->addElement('filemanager', 'reference_files', get_string('reference_files', 'mod_ai_assessment'), null, $filemanageroptions);
-        $mform->addHelpButton('reference_files', 'reference_files', 'mod_ai_assessment');
+        $mform->addElement('filemanager', 'reference_files', get_string('reference_files', 'mod_aiassessment'), null, $filemanageroptions);
+        $mform->addHelpButton('reference_files', 'reference_files', 'mod_aiassessment');
 
-        $mform->addElement('advcheckbox', 'enable_doc_context', get_string('enable_doc_context', 'mod_ai_assessment'));
+        $mform->addElement('advcheckbox', 'enable_doc_context', get_string('enable_doc_context', 'mod_aiassessment'));
         $mform->setDefault('enable_doc_context', 1);
-        $mform->addHelpButton('enable_doc_context', 'enable_doc_context', 'mod_ai_assessment');
+        $mform->addHelpButton('enable_doc_context', 'enable_doc_context', 'mod_aiassessment');
 
         // -------------------------------------------------------------------------------
         // Section: Attempts & Grading Method.
-        $mform->addElement('header', 'attempts_settings', get_string('attempts_settings', 'mod_ai_assessment'));
+        $mform->addElement('header', 'attempts_settings', get_string('attempts_settings', 'mod_aiassessment'));
 
         $attemptoptions = [
-            0 => get_string('unlimited', 'mod_ai_assessment'),
+            0 => get_string('unlimited', 'mod_aiassessment'),
             1 => '1',
             2 => '2',
             3 => '3',
             5 => '5',
             10 => '10',
         ];
-        $mform->addElement('select', 'maxattempts', get_string('maxattempts', 'mod_ai_assessment'), $attemptoptions);
+        $mform->addElement('select', 'maxattempts', get_string('maxattempts', 'mod_aiassessment'), $attemptoptions);
         $mform->setDefault('maxattempts', 1);
-        $mform->addHelpButton('maxattempts', 'maxattempts', 'mod_ai_assessment');
+        $mform->addHelpButton('maxattempts', 'maxattempts', 'mod_aiassessment');
 
         $gradingoptions = [
-            'highest' => get_string('gradingmethod_highest', 'mod_ai_assessment'),
-            'latest'  => get_string('gradingmethod_latest', 'mod_ai_assessment'),
-            'average' => get_string('gradingmethod_average', 'mod_ai_assessment'),
+            'highest' => get_string('gradingmethod_highest', 'mod_aiassessment'),
+            'latest'  => get_string('gradingmethod_latest', 'mod_aiassessment'),
+            'average' => get_string('gradingmethod_average', 'mod_aiassessment'),
         ];
-        $mform->addElement('select', 'gradingmethod', get_string('gradingmethod', 'mod_ai_assessment'), $gradingoptions);
+        $mform->addElement('select', 'gradingmethod', get_string('gradingmethod', 'mod_aiassessment'), $gradingoptions);
         $mform->setDefault('gradingmethod', 'highest');
-        $mform->addHelpButton('gradingmethod', 'gradingmethod', 'mod_ai_assessment');
+        $mform->addHelpButton('gradingmethod', 'gradingmethod', 'mod_aiassessment');
         $mform->hideIf('gradingmethod', 'maxattempts', 'eq', 1);
 
         // -------------------------------------------------------------------------------
@@ -177,7 +177,7 @@ class mod_ai_assessment_mod_form extends moodleform_mod {
             file_prepare_draft_area(
                 $draftitemid,
                 $this->context->id,
-                'mod_ai_assessment',
+                'mod_aiassessment',
                 'reference_files',
                 0,
                 ['subdirs' => 0, 'maxfiles' => 1]
@@ -204,7 +204,7 @@ class mod_ai_assessment_mod_form extends moodleform_mod {
         }
 
         if ($data['ending_mode'] !== 'fixed_turns' && $minturns > $maxturns) {
-            $errors['min_turns'] = get_string('error_min_turns_not_met', 'mod_ai_assessment', $maxturns);
+            $errors['min_turns'] = get_string('error_min_turns_not_met', 'mod_aiassessment', $maxturns);
         }
 
         return $errors;

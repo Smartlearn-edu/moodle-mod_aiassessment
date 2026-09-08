@@ -15,16 +15,16 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Version details for mod_ai_assessment.
+ * Version details for mod_aiassessment.
  *
- * @package     mod_ai_assessment
+ * @package     mod_aiassessment
  * @copyright   2025 Mohammad Nabil <mohammad@smartlearn.education>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->component = 'mod_ai_assessment';
+$plugin->component = 'mod_aiassessment';
 $plugin->version   = 2026090801;
 $plugin->requires  = 2024100700; // Moodle 4.5+
 $plugin->maturity  = MATURITY_ALPHA;

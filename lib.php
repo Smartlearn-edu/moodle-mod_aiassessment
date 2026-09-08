@@ -15,9 +15,9 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Standard Moodle core callbacks for mod_ai_assessment.
+ * Standard Moodle core callbacks for mod_aiassessment.
  *
- * @package     mod_ai_assessment
+ * @package     mod_aiassessment
  * @copyright   2025 Mohammad Nabil <mohammad@smartlearn.education>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -32,7 +32,7 @@ require_once($CFG->libdir . '/gradelib.php');
  * @param string $feature FEATURE_xx constant for requested feature
  * @return mixed True if module supports feature, false if not, null if doesn't care
  */
-function ai_assessment_supports(string $feature) {
+function aiassessment_supports(string $feature) {
     switch ($feature) {
         case FEATURE_MOD_INTRO:
             return true;
@@ -58,13 +58,13 @@ function ai_assessment_supports(string $feature) {
 }
 
 /**
- * Adds a new instance of the ai_assessment activity into the database.
+ * Adds a new instance of the aiassessment activity into the database.
  *
  * @param stdClass $data Form data from mod_form.php
- * @param mod_ai_assessment_mod_form|null $mform The form instance
+ * @param mod_aiassessment_mod_form|null $mform The form instance
  * @return int The ID of the newly inserted record
  */
-function ai_assessment_add_instance(stdClass $data, ?mod_ai_assessment_mod_form $mform = null): int {
+function aiassessment_add_instance(stdClass $data, ?mod_aiassessment_mod_form $mform = null): int {
     global $DB;
 
     $data->timecreated = time();
@@ -81,7 +81,7 @@ function ai_assessment_add_instance(stdClass $data, ?mod_ai_assessment_mod_form 
     $data->gradingmethod = !empty($data->gradingmethod) ? $data->gradingmethod : 'highest';
     $data->enable_doc_context = !empty($data->enable_doc_context) ? 1 : 0;
 
-    $id = $DB->insert_record('ai_assessment', $data);
+    $id = $DB->insert_record('aiassessment', $data);
     $data->id = $id;
 
     // Save attached reference documents if uploaded.
@@ -90,26 +90,26 @@ function ai_assessment_add_instance(stdClass $data, ?mod_ai_assessment_mod_form 
         file_save_draft_area_files(
             $data->reference_files,
             $context->id,
-            'mod_ai_assessment',
+            'mod_aiassessment',
             'reference_files',
             0,
             ['subdirs' => 0, 'maxfiles' => 1]
         );
     }
 
-    ai_assessment_grade_item_update($data);
+    aiassessment_grade_item_update($data);
 
     return $id;
 }
 
 /**
- * Updates an existing instance of the ai_assessment activity.
+ * Updates an existing instance of the aiassessment activity.
  *
  * @param stdClass $data Form data from mod_form.php
- * @param mod_ai_assessment_mod_form|null $mform The form instance
+ * @param mod_aiassessment_mod_form|null $mform The form instance
  * @return bool Always true on success
  */
-function ai_assessment_update_instance(stdClass $data, ?mod_ai_assessment_mod_form $mform = null): bool {
+function aiassessment_update_instance(stdClass $data, ?mod_aiassessment_mod_form $mform = null): bool {
     global $DB;
 
     $data->timemodified = time();
@@ -125,7 +125,7 @@ function ai_assessment_update_instance(stdClass $data, ?mod_ai_assessment_mod_fo
     $data->gradingmethod = !empty($data->gradingmethod) ? $data->gradingmethod : 'highest';
     $data->enable_doc_context = !empty($data->enable_doc_context) ? 1 : 0;
 
-    $DB->update_record('ai_assessment', $data);
+    $DB->update_record('aiassessment', $data);
 
     // Save attached reference documents if uploaded.
     if ($mform && !empty($data->reference_files)) {
@@ -133,57 +133,57 @@ function ai_assessment_update_instance(stdClass $data, ?mod_ai_assessment_mod_fo
         file_save_draft_area_files(
             $data->reference_files,
             $context->id,
-            'mod_ai_assessment',
+            'mod_aiassessment',
             'reference_files',
             0,
             ['subdirs' => 0, 'maxfiles' => 1]
         );
     }
 
-    ai_assessment_grade_item_update($data);
-    ai_assessment_update_grades($data);
+    aiassessment_grade_item_update($data);
+    aiassessment_update_grades($data);
 
     return true;
 }
 
 /**
- * Deletes an instance of the ai_assessment activity.
+ * Deletes an instance of the aiassessment activity.
  *
  * @param int $id The assessment instance ID
  * @return bool Always true on success
  */
-function ai_assessment_delete_instance(int $id): bool {
+function aiassessment_delete_instance(int $id): bool {
     global $DB;
 
-    $assessment = $DB->get_record('ai_assessment', ['id' => $id]);
+    $assessment = $DB->get_record('aiassessment', ['id' => $id]);
     if (!$assessment) {
         return false;
     }
 
     // Delete all messages belonging to attempts of this assessment.
-    $attempts = $DB->get_records('ai_assessment_attempts', ['assessmentid' => $id], '', 'id');
+    $attempts = $DB->get_records('aiassessment_attempts', ['assessmentid' => $id], '', 'id');
     if (!empty($attempts)) {
         $attemptids = array_keys($attempts);
         [$insql, $params] = $DB->get_in_or_equal($attemptids);
-        $DB->delete_records_select('ai_assessment_messages', "attemptid $insql", $params);
+        $DB->delete_records_select('aiassessment_messages', "attemptid $insql", $params);
     }
 
     // Delete attempts.
-    $DB->delete_records('ai_assessment_attempts', ['assessmentid' => $id]);
+    $DB->delete_records('aiassessment_attempts', ['assessmentid' => $id]);
 
     // Delete attached files.
-    $cm = get_coursemodule_from_instance('ai_assessment', $id);
+    $cm = get_coursemodule_from_instance('aiassessment', $id);
     if ($cm) {
         $context = context_module::instance($cm->id);
         $fs = get_file_storage();
-        $fs->delete_area_files($context->id, 'mod_ai_assessment', 'reference_files');
+        $fs->delete_area_files($context->id, 'mod_aiassessment', 'reference_files');
     }
 
     // Delete grade item.
-    ai_assessment_grade_item_delete($assessment);
+    aiassessment_grade_item_delete($assessment);
 
     // Delete main record.
-    $DB->delete_records('ai_assessment', ['id' => $id]);
+    $DB->delete_records('aiassessment', ['id' => $id]);
 
     return true;
 }
@@ -195,7 +195,7 @@ function ai_assessment_delete_instance(int $id): bool {
  * @param mixed $grades Optional grades array
  * @return int GRADE_UPDATE_OK, GRADE_UPDATE_FAILED, etc.
  */
-function ai_assessment_grade_item_update(stdClass $assessment, $grades = null): int {
+function aiassessment_grade_item_update(stdClass $assessment, $grades = null): int {
     global $CFG;
     require_once($CFG->libdir . '/gradelib.php');
 
@@ -221,10 +221,10 @@ function ai_assessment_grade_item_update(stdClass $assessment, $grades = null): 
     }
 
     return grade_update(
-        'mod/ai_assessment',
+        'mod/aiassessment',
         $assessment->course,
         'mod',
-        'ai_assessment',
+        'aiassessment',
         $assessment->id,
         0,
         $grades,
@@ -238,15 +238,15 @@ function ai_assessment_grade_item_update(stdClass $assessment, $grades = null): 
  * @param stdClass $assessment Activity record
  * @return int
  */
-function ai_assessment_grade_item_delete(stdClass $assessment): int {
+function aiassessment_grade_item_delete(stdClass $assessment): int {
     global $CFG;
     require_once($CFG->libdir . '/gradelib.php');
 
     return grade_update(
-        'mod/ai_assessment',
+        'mod/aiassessment',
         $assessment->course,
         'mod',
-        'ai_assessment',
+        'aiassessment',
         $assessment->id,
         0,
         null,
@@ -261,11 +261,11 @@ function ai_assessment_grade_item_delete(stdClass $assessment): int {
  * @param int $userid Specific user or 0 for all
  * @param bool $nullifnone If true, set grade to null when user has no attempts
  */
-function ai_assessment_update_grades(stdClass $assessment, int $userid = 0, bool $nullifnone = true): void {
+function aiassessment_update_grades(stdClass $assessment, int $userid = 0, bool $nullifnone = true): void {
     global $DB;
 
     if ($assessment->grade == 0) {
-        ai_assessment_grade_item_update($assessment);
+        aiassessment_grade_item_update($assessment);
         return;
     }
 
@@ -274,7 +274,7 @@ function ai_assessment_update_grades(stdClass $assessment, int $userid = 0, bool
         $userids = [$userid];
     } else {
         $userids = $DB->get_fieldset_select(
-            'ai_assessment_attempts',
+            'aiassessment_attempts',
             'DISTINCT userid',
             'assessmentid = :assessmentid AND status = :status',
             ['assessmentid' => $assessment->id, 'status' => 'graded']
@@ -282,7 +282,7 @@ function ai_assessment_update_grades(stdClass $assessment, int $userid = 0, bool
     }
 
     foreach ($userids as $uid) {
-        $grade = ai_assessment_calculate_final_grade($assessment, $uid);
+        $grade = aiassessment_calculate_final_grade($assessment, $uid);
         if ($grade !== null) {
             $grades[$uid] = (object)[
                 'userid' => $uid,
@@ -296,7 +296,7 @@ function ai_assessment_update_grades(stdClass $assessment, int $userid = 0, bool
         }
     }
 
-    ai_assessment_grade_item_update($assessment, $grades);
+    aiassessment_grade_item_update($assessment, $grades);
 }
 
 /**
@@ -306,10 +306,10 @@ function ai_assessment_update_grades(stdClass $assessment, int $userid = 0, bool
  * @param int $userid User ID
  * @return float|null The computed grade or null if no graded attempts
  */
-function ai_assessment_calculate_final_grade(stdClass $assessment, int $userid): ?float {
+function aiassessment_calculate_final_grade(stdClass $assessment, int $userid): ?float {
     global $DB;
 
-    $attempts = $DB->get_records('ai_assessment_attempts', [
+    $attempts = $DB->get_records('aiassessment_attempts', [
         'assessmentid' => $assessment->id,
         'userid' => $userid,
         'status' => 'graded',
@@ -343,7 +343,7 @@ function ai_assessment_calculate_final_grade(stdClass $assessment, int $userid):
 }
 
 /**
- * Serves files for mod_ai_assessment (reference documents).
+ * Serves files for mod_aiassessment (reference documents).
  *
  * @param stdClass $course Course object
  * @param stdClass $cm Course module object
@@ -354,7 +354,7 @@ function ai_assessment_calculate_final_grade(stdClass $assessment, int $userid):
  * @param array $options Additional options
  * @return bool
  */
-function ai_assessment_pluginfile(
+function aiassessment_pluginfile(
     stdClass $course,
     stdClass $cm,
     context $context,
@@ -378,7 +378,7 @@ function ai_assessment_pluginfile(
     $filepath = $args ? '/' . implode('/', $args) . '/' : '/';
 
     $fs = get_file_storage();
-    $file = $fs->get_file($context->id, 'mod_ai_assessment', $filearea, $itemid, $filepath, $filename);
+    $file = $fs->get_file($context->id, 'mod_aiassessment', $filearea, $itemid, $filepath, $filename);
 
     if (!$file || $file->is_directory()) {
         return false;

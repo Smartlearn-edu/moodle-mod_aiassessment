@@ -15,21 +15,21 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Restore task for mod_ai_assessment.
+ * Restore task for mod_aiassessment.
  *
- * @package     mod_ai_assessment
+ * @package     mod_aiassessment
  * @copyright   2025 Mohammad Nabil <mohammad@smartlearn.education>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 defined('MOODLE_INTERNAL') || die();
 
-require_once($CFG->dirroot . '/mod/ai_assessment/backup/moodle2/restore_ai_assessment_stepslib.php');
+require_once($CFG->dirroot . '/mod/aiassessment/backup/moodle2/restore_aiassessment_stepslib.php');
 
 /**
- * Activity restore task for mod_ai_assessment.
+ * Activity restore task for mod_aiassessment.
  */
-class restore_ai_assessment_activity_task extends restore_activity_task {
+class restore_aiassessment_activity_task extends restore_activity_task {
     /**
      * Define (add) particular settings this activity can have.
      */
@@ -41,7 +41,7 @@ class restore_ai_assessment_activity_task extends restore_activity_task {
      * Define (add) particular steps this activity can have.
      */
     protected function define_my_steps(): void {
-        $this->add_step(new restore_ai_assessment_activity_structure_step('ai_assessment_structure', 'ai_assessment.xml'));
+        $this->add_step(new restore_aiassessment_activity_structure_step('aiassessment_structure', 'aiassessment.xml'));
     }
 
     /**
@@ -51,7 +51,7 @@ class restore_ai_assessment_activity_task extends restore_activity_task {
      */
     public static function define_decode_contents(): array {
         return [
-            new restore_decode_content('ai_assessment', ['intro', 'prompt'], 'ai_assessment'),
+            new restore_decode_content('aiassessment', ['intro', 'prompt'], 'aiassessment'),
         ];
     }
 
@@ -62,7 +62,7 @@ class restore_ai_assessment_activity_task extends restore_activity_task {
      */
     public static function define_decode_rules(): array {
         $rules = [];
-        $rules[] = new restore_decode_rule('AIASSESSMENTVIEWBYID', '/mod/ai_assessment/view.php?id=$1', 'course_module');
+        $rules[] = new restore_decode_rule('AIASSESSMENTVIEWBYID', '/mod/aiassessment/view.php?id=$1', 'course_module');
         return $rules;
     }
 }

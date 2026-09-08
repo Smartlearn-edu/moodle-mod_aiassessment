@@ -14,7 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace mod_ai_assessment\external;
+namespace mod_aiassessment\external;
 
 use core_external\external_api;
 use core_external\external_function_parameters;
@@ -24,7 +24,7 @@ use core_external\external_single_structure;
 /**
  * External API service for teachers to override student assessment grade and feedback.
  *
- * @package     mod_ai_assessment
+ * @package     mod_aiassessment
  * @copyright   2025 Mohammad Nabil <mohammad@smartlearn.education>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -54,7 +54,7 @@ class override_grade extends external_api {
      */
     public static function override_grade(int $cmid, int $attemptid, float $grade, string $feedback = ''): array {
         global $DB, $USER, $CFG;
-        require_once($CFG->dirroot . '/mod/ai_assessment/lib.php');
+        require_once($CFG->dirroot . '/mod/aiassessment/lib.php');
 
         $params = self::validate_parameters(self::override_grade_parameters(), [
             'cmid'      => $cmid,
@@ -63,14 +63,14 @@ class override_grade extends external_api {
             'feedback'  => $feedback,
         ]);
 
-        [$course, $cm] = get_course_and_cm_from_cmid($params['cmid'], 'ai_assessment');
+        [$course, $cm] = get_course_and_cm_from_cmid($params['cmid'], 'aiassessment');
         $context = \context_module::instance($cm->id);
         self::validate_context($context);
 
-        require_capability('mod/ai_assessment:grade', $context);
+        require_capability('mod/aiassessment:grade', $context);
 
-        $assessment = $DB->get_record('ai_assessment', ['id' => $cm->instance], '*', MUST_EXIST);
-        $attempt = $DB->get_record('ai_assessment_attempts', ['id' => $params['attemptid']], '*', MUST_EXIST);
+        $assessment = $DB->get_record('aiassessment', ['id' => $cm->instance], '*', MUST_EXIST);
+        $attempt = $DB->get_record('aiassessment_attempts', ['id' => $params['attemptid']], '*', MUST_EXIST);
 
         $attempt->final_grade      = round($params['grade'], 2);
         $attempt->teacher_override = 1;
@@ -78,15 +78,15 @@ class override_grade extends external_api {
         $attempt->teacher_id       = $USER->id;
         $attempt->timemodified     = time();
 
-        $DB->update_record('ai_assessment_attempts', $attempt);
+        $DB->update_record('aiassessment_attempts', $attempt);
 
         // Instantly push modified grade to Moodle Gradebook.
-        ai_assessment_update_grades($assessment, $attempt->userid);
+        aiassessment_update_grades($assessment, $attempt->userid);
 
         return [
             'success'     => true,
             'final_grade' => (float)$attempt->final_grade,
-            'message'     => get_string('override_success', 'mod_ai_assessment'),
+            'message'     => get_string('override_success', 'mod_aiassessment'),
         ];
     }
 

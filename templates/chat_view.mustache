@@ -15,7 +15,7 @@
     along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 }}
 {{!
-    @template mod_ai_assessment/chat_view
+    @template mod_aiassessment/chat_view
 
     Interactive student AI oral examination dialogue interface.
 }}
@@ -31,10 +31,10 @@
                     <h5 class="mb-0 fw-bold">{{assessmentname}}</h5>
                     <small class="text-muted">
                         {{#unlimitedattempts}}
-                            {{#str}} unlimited_badge, mod_ai_assessment, {"current": {{attemptnumber}}} {{/str}}
+                            {{#str}} unlimited_badge, mod_aiassessment, {"current": {{attemptnumber}}} {{/str}}
                         {{/unlimitedattempts}}
                         {{^unlimitedattempts}}
-                            {{#str}} attempt_number_badge, mod_ai_assessment, {"current": {{attemptnumber}}, "max": {{maxattempts}}} {{/str}}
+                            {{#str}} attempt_number_badge, mod_aiassessment, {"current": {{attemptnumber}}, "max": {{maxattempts}}} {{/str}}
                         {{/unlimitedattempts}}
                         {{#hasdoc}}
                             <span class="badge bg-light text-secondary ms-2"><i class="fa fa-file-text-o me-1"></i>Reference Document Active</span>
@@ -44,12 +44,12 @@
             </div>
             <div class="d-flex align-items-center">
                 <span id="ai-chat-turn-badge" class="badge bg-secondary rounded-pill px-3 py-2 me-2">
-                    {{#str}} turns_badge, mod_ai_assessment, {"current": {{turns_count}}, "max": {{max_turns}}} {{/str}}
+                    {{#str}} turns_badge, mod_aiassessment, {"current": {{turns_count}}, "max": {{max_turns}}} {{/str}}
                 </span>
                 <button id="ai-chat-submit-btn" class="btn btn-sm btn-outline-success rounded-pill px-3" 
-                        data-confirm="{{#str}} submit_confirm_message, mod_ai_assessment {{/str}}"
+                        data-confirm="{{#str}} submit_confirm_message, mod_aiassessment {{/str}}"
                         {{^can_submit}}disabled{{/can_submit}}>
-                    <i class="fa fa-check-circle me-1"></i>{{#str}} submit_assessment_btn, mod_ai_assessment {{/str}}
+                    <i class="fa fa-check-circle me-1"></i>{{#str}} submit_assessment_btn, mod_aiassessment {{/str}}
                 </button>
             </div>
         </div>
@@ -74,7 +74,7 @@
                 <div class="ai-bubble ai-bubble-assistant p-3 shadow-sm rounded-4">
                     <div class="d-flex align-items-center text-muted small">
                         <i class="fa fa-robot me-2"></i>
-                        <span>{{#str}} ai_typing, mod_ai_assessment {{/str}}</span>
+                        <span>{{#str}} ai_typing, mod_aiassessment {{/str}}</span>
                         <div class="ai-typing-dots ms-2">
                             <span></span><span></span><span></span>
                         </div>
@@ -85,8 +85,8 @@
             {{! Evaluating Overlay }}
             <div id="ai-chat-evaluating-overlay" class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center bg-white bg-opacity-75 d-none" style="z-index: 20;">
                 <div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;"></div>
-                <h5 class="fw-bold">{{#str}} evaluating_title, mod_ai_assessment {{/str}}</h5>
-                <p class="text-muted small text-center px-4" style="max-width: 480px;">{{#str}} evaluating_desc, mod_ai_assessment {{/str}}</p>
+                <h5 class="fw-bold">{{#str}} evaluating_title, mod_aiassessment {{/str}}</h5>
+                <p class="text-muted small text-center px-4" style="max-width: 480px;">{{#str}} evaluating_desc, mod_aiassessment {{/str}}</p>
             </div>
         </div>
 
@@ -94,10 +94,10 @@
         <div class="card-footer bg-white border-top p-3">
             <div class="input-group align-items-center">
                 <textarea id="ai-chat-input" class="form-control rounded-4 border-1 shadow-sm px-3 py-2" 
-                          rows="1" placeholder="{{#str}} type_message_placeholder, mod_ai_assessment {{/str}}" 
+                          rows="1" placeholder="{{#str}} type_message_placeholder, mod_aiassessment {{/str}}" 
                           style="resize: none; max-height: 160px;"></textarea>
                 <button id="ai-chat-send-btn" class="btn btn-primary rounded-circle ms-2 d-flex align-items-center justify-content-center shadow-sm" 
-                        style="width: 44px; height: 44px;" title="{{#str}} send_btn, mod_ai_assessment {{/str}}">
+                        style="width: 44px; height: 44px;" title="{{#str}} send_btn, mod_aiassessment {{/str}}">
                     <i class="fa fa-paper-plane"></i>
                 </button>
             </div>
@@ -114,24 +114,24 @@
         <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
             <div class="text-center mb-4">
                 <div class="display-4 fw-bold text-primary mb-1"><span id="ai-result-score">--</span> <span class="fs-4 text-muted">/ {{maxgrade}}</span></div>
-                <h4 class="fw-bold">{{#str}} results_title, mod_ai_assessment {{/str}}</h4>
+                <h4 class="fw-bold">{{#str}} results_title, mod_aiassessment {{/str}}</h4>
             </div>
 
             <div class="mb-4">
-                <h6 class="fw-bold"><i class="fa fa-commenting-o me-2"></i>{{#str}} feedback_summary_title, mod_ai_assessment {{/str}}</h6>
+                <h6 class="fw-bold"><i class="fa fa-commenting-o me-2"></i>{{#str}} feedback_summary_title, mod_aiassessment {{/str}}</h6>
                 <div id="ai-result-summary" class="p-3 bg-light rounded-3"></div>
             </div>
 
             <div class="row">
                 <div class="col-md-6 mb-3">
-                    <h6 class="fw-bold"><i class="fa fa-sliders me-2"></i>{{#str}} rubric_breakdown_title, mod_ai_assessment {{/str}}</h6>
+                    <h6 class="fw-bold"><i class="fa fa-sliders me-2"></i>{{#str}} rubric_breakdown_title, mod_aiassessment {{/str}}</h6>
                     <div id="ai-result-criteria"></div>
                 </div>
                 <div class="col-md-6 mb-3">
-                    <h6 class="fw-bold"><i class="fa fa-thumbs-up me-2 text-success"></i>{{#str}} strengths_title, mod_ai_assessment {{/str}}</h6>
+                    <h6 class="fw-bold"><i class="fa fa-thumbs-up me-2 text-success"></i>{{#str}} strengths_title, mod_aiassessment {{/str}}</h6>
                     <ul id="ai-result-strengths" class="list-group list-group-flush mb-3"></ul>
 
-                    <h6 class="fw-bold"><i class="fa fa-line-chart me-2 text-warning"></i>{{#str}} improvements_title, mod_ai_assessment {{/str}}</h6>
+                    <h6 class="fw-bold"><i class="fa fa-line-chart me-2 text-warning"></i>{{#str}} improvements_title, mod_aiassessment {{/str}}</h6>
                     <ul id="ai-result-improvements" class="list-group list-group-flush"></ul>
                 </div>
             </div>

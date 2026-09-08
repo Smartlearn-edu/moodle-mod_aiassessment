@@ -15,9 +15,9 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Restore structure step for mod_ai_assessment.
+ * Restore structure step for mod_aiassessment.
  *
- * @package     mod_ai_assessment
+ * @package     mod_aiassessment
  * @copyright   2025 Mohammad Nabil <mohammad@smartlearn.education>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -25,9 +25,9 @@
 defined('MOODLE_INTERNAL') || die();
 
 /**
- * Structure step to restore one ai_assessment activity.
+ * Structure step to restore one aiassessment activity.
  */
-class restore_ai_assessment_activity_structure_step extends restore_activity_structure_step {
+class restore_aiassessment_activity_structure_step extends restore_activity_structure_step {
     /**
      * Define the structure of the restore workflow.
      *
@@ -37,28 +37,28 @@ class restore_ai_assessment_activity_structure_step extends restore_activity_str
         $paths = [];
         $userinfo = $this->get_setting_value('userinfo');
 
-        $paths[] = new restore_path_element('ai_assessment', '/activity/ai_assessment');
+        $paths[] = new restore_path_element('aiassessment', '/activity/aiassessment');
         if ($userinfo) {
-            $paths[] = new restore_path_element('ai_assessment_attempt', '/activity/ai_assessment/attempts/attempt');
-            $paths[] = new restore_path_element('ai_assessment_message', '/activity/ai_assessment/attempts/attempt/messages/message');
+            $paths[] = new restore_path_element('aiassessment_attempt', '/activity/aiassessment/attempts/attempt');
+            $paths[] = new restore_path_element('aiassessment_message', '/activity/aiassessment/attempts/attempt/messages/message');
         }
 
         return $this->prepare_activity_structure($paths);
     }
 
     /**
-     * Process an ai_assessment restore element.
+     * Process an aiassessment restore element.
      *
      * @param array $data Restored element data.
      */
-    protected function process_ai_assessment(array $data): void {
+    protected function process_aiassessment(array $data): void {
         global $DB;
 
         $data = (object)$data;
         $oldid = $data->id;
         $data->course = $this->get_courseid();
 
-        $newitemid = $DB->insert_record('ai_assessment', $data);
+        $newitemid = $DB->insert_record('aiassessment', $data);
         $this->apply_activity_instance($newitemid);
     }
 
@@ -67,21 +67,21 @@ class restore_ai_assessment_activity_structure_step extends restore_activity_str
      *
      * @param array $data Restored attempt data.
      */
-    protected function process_ai_assessment_attempt(array $data): void {
+    protected function process_aiassessment_attempt(array $data): void {
         global $DB;
 
         $data = (object)$data;
         $oldid = $data->id;
 
-        $data->assessmentid = $this->get_new_parentid('ai_assessment');
+        $data->assessmentid = $this->get_new_parentid('aiassessment');
         $data->userid       = $this->get_mappingid('user', $data->userid);
 
         if (!empty($data->teacher_id)) {
             $data->teacher_id = $this->get_mappingid('user', $data->teacher_id);
         }
 
-        $newitemid = $DB->insert_record('ai_assessment_attempts', $data);
-        $this->set_mapping('ai_assessment_attempt', $oldid, $newitemid);
+        $newitemid = $DB->insert_record('aiassessment_attempts', $data);
+        $this->set_mapping('aiassessment_attempt', $oldid, $newitemid);
     }
 
     /**
@@ -89,20 +89,20 @@ class restore_ai_assessment_activity_structure_step extends restore_activity_str
      *
      * @param array $data Restored message data.
      */
-    protected function process_ai_assessment_message(array $data): void {
+    protected function process_aiassessment_message(array $data): void {
         global $DB;
 
         $data = (object)$data;
 
-        $data->attemptid = $this->get_new_parentid('ai_assessment_attempt');
-        $DB->insert_record('ai_assessment_messages', $data);
+        $data->attemptid = $this->get_new_parentid('aiassessment_attempt');
+        $DB->insert_record('aiassessment_messages', $data);
     }
 
     /**
      * Final actions after execution.
      */
     protected function after_execute(): void {
-        $this->add_related_files('mod_ai_assessment', 'intro', null);
-        $this->add_related_files('mod_ai_assessment', 'reference_files', null);
+        $this->add_related_files('mod_aiassessment', 'intro', null);
+        $this->add_related_files('mod_aiassessment', 'reference_files', null);
     }
 }

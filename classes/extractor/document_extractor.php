@@ -14,14 +14,14 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace mod_ai_assessment\extractor;
+namespace mod_aiassessment\extractor;
 
 /**
  * Text extraction utility for reference documents attached to an AI assessment.
  *
  * Supports DOCX, PDF, and plain text files.
  *
- * @package     mod_ai_assessment
+ * @package     mod_aiassessment
  * @copyright   2025 Mohammad Nabil <mohammad@smartlearn.education>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -39,7 +39,7 @@ class document_extractor {
         $fs = get_file_storage();
         $files = $fs->get_area_files(
             $contextid,
-            'mod_ai_assessment',
+            'mod_aiassessment',
             'reference_files',
             0,
             'timemodified DESC',

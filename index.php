@@ -15,9 +15,9 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Lists all instances of mod_ai_assessment in a specific course.
+ * Lists all instances of mod_aiassessment in a specific course.
  *
- * @package     mod_ai_assessment
+ * @package     mod_aiassessment
  * @copyright   2025 Mohammad Nabil <mohammad@smartlearn.education>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -31,10 +31,10 @@ $course = $DB->get_record('course', ['id' => $id], '*', MUST_EXIST);
 require_course_login($course);
 
 $context = context_course::instance($course->id);
-require_capability('mod/ai_assessment:view', $context);
+require_capability('mod/aiassessment:view', $context);
 
-$PAGE->set_url('/mod/ai_assessment/index.php', ['id' => $course->id]);
-$PAGE->set_title(format_string($course->fullname) . ': ' . get_string('modulenameplural', 'mod_ai_assessment'));
+$PAGE->set_url('/mod/aiassessment/index.php', ['id' => $course->id]);
+$PAGE->set_title(format_string($course->fullname) . ': ' . get_string('modulenameplural', 'mod_aiassessment'));
 $PAGE->set_heading(format_string($course->fullname));
 $PAGE->set_context($context);
 
@@ -46,12 +46,12 @@ $event->add_record_snapshot('course', $course);
 $event->trigger();
 
 echo $OUTPUT->header();
-echo $OUTPUT->heading(get_string('modulenameplural', 'mod_ai_assessment'));
+echo $OUTPUT->heading(get_string('modulenameplural', 'mod_aiassessment'));
 
-$assessments = get_all_instances_in_course('ai_assessment', $course);
+$assessments = get_all_instances_in_course('aiassessment', $course);
 
 if (empty($assessments)) {
-    notice(get_string('thereareno', 'moodle', get_string('modulenameplural', 'mod_ai_assessment')), new moodle_url('/course/view.php', ['id' => $course->id]));
+    notice(get_string('thereareno', 'moodle', get_string('modulenameplural', 'mod_aiassessment')), new moodle_url('/course/view.php', ['id' => $course->id]));
     echo $OUTPUT->footer();
     exit;
 }
@@ -60,18 +60,18 @@ $table = new html_table();
 $table->attributes['class'] = 'generaltable mod_index';
 $table->head = [
     get_string('name'),
-    get_string('ending_mode', 'mod_ai_assessment'),
+    get_string('ending_mode', 'mod_aiassessment'),
     get_string('grade'),
 ];
 $table->align = ['left', 'center', 'center'];
 
 foreach ($assessments as $a) {
     $link = html_writer::link(
-        new moodle_url('/mod/ai_assessment/view.php', ['id' => $a->coursemodule]),
+        new moodle_url('/mod/aiassessment/view.php', ['id' => $a->coursemodule]),
         format_string($a->name)
     );
 
-    $endingmodelabel = get_string('ending_' . $a->ending_mode, 'mod_ai_assessment');
+    $endingmodelabel = get_string('ending_' . $a->ending_mode, 'mod_aiassessment');
 
     $table->data[] = [
         $link,

@@ -15,9 +15,9 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Printable/PDF assessment report export for mod_ai_assessment.
+ * Printable/PDF assessment report export for mod_aiassessment.
  *
- * @package     mod_ai_assessment
+ * @package     mod_aiassessment
  * @copyright   2025 Mohammad Nabil <mohammad@smartlearn.education>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -27,20 +27,20 @@ require_once(__DIR__ . '/../../config.php');
 $id        = required_param('id', PARAM_INT);
 $attemptid = required_param('attemptid', PARAM_INT);
 
-[$course, $cm] = get_course_and_cm_from_cmid($id, 'ai_assessment');
-$assessment = $DB->get_record('ai_assessment', ['id' => $cm->instance], '*', MUST_EXIST);
-$attempt    = $DB->get_record('ai_assessment_attempts', ['id' => $attemptid, 'assessmentid' => $assessment->id], '*', MUST_EXIST);
+[$course, $cm] = get_course_and_cm_from_cmid($id, 'aiassessment');
+$assessment = $DB->get_record('aiassessment', ['id' => $cm->instance], '*', MUST_EXIST);
+$attempt    = $DB->get_record('aiassessment_attempts', ['id' => $attemptid, 'assessmentid' => $assessment->id], '*', MUST_EXIST);
 
 require_login($course, true, $cm);
 $context = context_module::instance($cm->id);
 
-$isgrader = has_capability('mod/ai_assessment:grade', $context);
+$isgrader = has_capability('mod/aiassessment:grade', $context);
 if ((int)$attempt->userid !== (int)$USER->id && !$isgrader) {
-    throw new \moodle_exception('error_no_active_attempt', 'mod_ai_assessment');
+    throw new \moodle_exception('error_no_active_attempt', 'mod_aiassessment');
 }
 
 $student = $DB->get_record('user', ['id' => $attempt->userid], '*', MUST_EXIST);
-$messages = $DB->get_records('ai_assessment_messages', ['attemptid' => $attempt->id], 'timecreated ASC');
+$messages = $DB->get_records('aiassessment_messages', ['attemptid' => $attempt->id], 'timecreated ASC');
 $criteria = !empty($attempt->rubric_breakdown) ? json_decode($attempt->rubric_breakdown, true) : [];
 $strengths = !empty($attempt->strengths) ? json_decode($attempt->strengths, true) : [];
 $improvements = !empty($attempt->improvements) ? json_decode($attempt->improvements, true) : [];

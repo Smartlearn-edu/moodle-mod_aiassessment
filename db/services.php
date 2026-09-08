@@ -15,9 +15,9 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Web service function definitions for mod_ai_assessment.
+ * Web service function definitions for mod_aiassessment.
  *
- * @package     mod_ai_assessment
+ * @package     mod_aiassessment
  * @copyright   2025 Mohammad Nabil <mohammad@smartlearn.education>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -25,29 +25,29 @@
 defined('MOODLE_INTERNAL') || die();
 
 $functions = [
-    'mod_ai_assessment_send_message' => [
-        'classname'   => 'mod_ai_assessment\external\send_message',
+    'mod_aiassessment_send_message' => [
+        'classname'   => 'mod_aiassessment\external\send_message',
         'methodname'  => 'send_message',
         'description' => 'Send a student message in an active assessment dialogue and receive AI examiner reply',
         'type'        => 'write',
         'ajax'        => true,
     ],
-    'mod_ai_assessment_submit_attempt' => [
-        'classname'   => 'mod_ai_assessment\external\submit_attempt',
+    'mod_aiassessment_submit_attempt' => [
+        'classname'   => 'mod_aiassessment\external\submit_attempt',
         'methodname'  => 'submit_attempt',
         'description' => 'Submit an assessment attempt for automated rubric evaluation and grading',
         'type'        => 'write',
         'ajax'        => true,
     ],
-    'mod_ai_assessment_get_attempt_data' => [
-        'classname'   => 'mod_ai_assessment\external\get_attempt_data',
+    'mod_aiassessment_get_attempt_data' => [
+        'classname'   => 'mod_aiassessment\external\get_attempt_data',
         'methodname'  => 'get_attempt_data',
         'description' => 'Retrieve message history and evaluation status for an attempt',
         'type'        => 'read',
         'ajax'        => true,
     ],
-    'mod_ai_assessment_override_grade' => [
-        'classname'   => 'mod_ai_assessment\external\override_grade',
+    'mod_aiassessment_override_grade' => [
+        'classname'   => 'mod_aiassessment\external\override_grade',
         'methodname'  => 'override_grade',
         'description' => 'Teacher override of student assessment grade and feedback',
         'type'        => 'write',

@@ -15,21 +15,21 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Backup task for mod_ai_assessment.
+ * Backup task for mod_aiassessment.
  *
- * @package     mod_ai_assessment
+ * @package     mod_aiassessment
  * @copyright   2025 Mohammad Nabil <mohammad@smartlearn.education>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 defined('MOODLE_INTERNAL') || die();
 
-require_once($CFG->dirroot . '/mod/ai_assessment/backup/moodle2/backup_ai_assessment_stepslib.php');
+require_once($CFG->dirroot . '/mod/aiassessment/backup/moodle2/backup_aiassessment_stepslib.php');
 
 /**
- * Activity backup task for mod_ai_assessment.
+ * Activity backup task for mod_aiassessment.
  */
-class backup_ai_assessment_activity_task extends backup_activity_task {
+class backup_aiassessment_activity_task extends backup_activity_task {
     /**
      * Define (add) particular settings this activity can have.
      */
@@ -41,7 +41,7 @@ class backup_ai_assessment_activity_task extends backup_activity_task {
      * Define (add) particular steps this activity can have.
      */
     protected function define_my_steps(): void {
-        $this->add_step(new backup_ai_assessment_activity_structure_step('ai_assessment_structure', 'ai_assessment.xml'));
+        $this->add_step(new backup_aiassessment_activity_structure_step('aiassessment_structure', 'aiassessment.xml'));
     }
 
     /**
@@ -56,7 +56,7 @@ class backup_ai_assessment_activity_task extends backup_activity_task {
         $base = preg_quote($CFG->wwwroot, '/');
 
         // Link to activity view by cm id.
-        $search = '/(' . $base . '\/mod\/ai_assessment\/view\.php\?id\=)([0-9]+)/';
+        $search = '/(' . $base . '\/mod\/aiassessment\/view\.php\?id\=)([0-9]+)/';
         $content = preg_replace($search, '$@AIASSESSMENTVIEWBYID*$2@$', $content);
 
         return $content;

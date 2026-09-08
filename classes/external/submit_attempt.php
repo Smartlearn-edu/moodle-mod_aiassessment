@@ -14,18 +14,18 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace mod_ai_assessment\external;
+namespace mod_aiassessment\external;
 
 use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_value;
 use core_external\external_single_structure;
-use mod_ai_assessment\assessment_manager;
+use mod_aiassessment\assessment_manager;
 
 /**
  * External API service to manually submit an attempt for evaluation and grading.
  *
- * @package     mod_ai_assessment
+ * @package     mod_aiassessment
  * @copyright   2025 Mohammad Nabil <mohammad@smartlearn.education>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -57,23 +57,23 @@ class submit_attempt extends external_api {
             'attemptid' => $attemptid,
         ]);
 
-        [$course, $cm] = get_course_and_cm_from_cmid($params['cmid'], 'ai_assessment');
+        [$course, $cm] = get_course_and_cm_from_cmid($params['cmid'], 'aiassessment');
         $context = \context_module::instance($cm->id);
         self::validate_context($context);
 
-        require_capability('mod/ai_assessment:submit', $context);
+        require_capability('mod/aiassessment:submit', $context);
 
-        $assessment = $DB->get_record('ai_assessment', ['id' => $cm->instance], '*', MUST_EXIST);
-        $attempt = $DB->get_record('ai_assessment_attempts', ['id' => $params['attemptid']], '*', MUST_EXIST);
+        $assessment = $DB->get_record('aiassessment', ['id' => $cm->instance], '*', MUST_EXIST);
+        $attempt = $DB->get_record('aiassessment_attempts', ['id' => $params['attemptid']], '*', MUST_EXIST);
 
         // Security check: Verify attempt belongs to current user.
         if ((int)$attempt->userid !== (int)$USER->id) {
-            throw new \moodle_exception('error_no_active_attempt', 'mod_ai_assessment');
+            throw new \moodle_exception('error_no_active_attempt', 'mod_aiassessment');
         }
 
         // Check min turns requirement if in student_submit mode.
         if ($assessment->ending_mode === 'student_submit' && $attempt->turns_count < $assessment->min_turns) {
-            throw new \moodle_exception('error_min_turns_not_met', 'mod_ai_assessment', '', $assessment->min_turns);
+            throw new \moodle_exception('error_min_turns_not_met', 'mod_aiassessment', '', $assessment->min_turns);
         }
 
         $gradedattempt = assessment_manager::evaluate_and_grade_attempt($assessment, $attempt, $context->id);

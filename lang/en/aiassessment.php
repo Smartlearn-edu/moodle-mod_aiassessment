@@ -15,9 +15,9 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * English strings for mod_ai_assessment.
+ * English strings for mod_aiassessment.
  *
- * @package     mod_ai_assessment
+ * @package     mod_aiassessment
  * @copyright   2025 Mohammad Nabil <mohammad@smartlearn.education>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -32,11 +32,11 @@ $string['modulenameplural'] = 'AI Assessments';
 $string['pluginadministration'] = 'AI Assessment administration';
 
 // Capabilities.
-$string['ai_assessment:addinstance'] = 'Add a new AI assessment activity';
-$string['ai_assessment:view'] = 'View AI assessment activity';
-$string['ai_assessment:submit'] = 'Participate and submit an AI assessment attempt';
-$string['ai_assessment:grade'] = 'Grade and review AI assessment attempts';
-$string['ai_assessment:manageattempts'] = 'Manage and delete AI assessment attempts';
+$string['aiassessment:addinstance'] = 'Add a new AI assessment activity';
+$string['aiassessment:view'] = 'View AI assessment activity';
+$string['aiassessment:submit'] = 'Participate and submit an AI assessment attempt';
+$string['aiassessment:grade'] = 'Grade and review AI assessment attempts';
+$string['aiassessment:manageattempts'] = 'Manage and delete AI assessment attempts';
 
 // Settings - Site Admin.
 $string['settings_header_ai'] = 'AI Provider Configuration';
@@ -185,14 +185,14 @@ $string['error_empty_message'] = 'Please enter a response before sending.';
 $string['error_submission_failed'] = 'Failed to submit and grade the assessment attempt: {$a}';
 
 // Privacy API Strings.
-$string['privacy:metadata:ai_assessment'] = 'Information about the AI assessment activity settings.';
-$string['privacy:metadata:ai_assessment_attempts'] = 'Stores user attempt data, grades, and AI evaluation feedback.';
-$string['privacy:metadata:ai_assessment_attempts:userid'] = 'The ID of the student who completed the attempt.';
-$string['privacy:metadata:ai_assessment_attempts:raw_grade'] = 'The raw AI-calculated grade.';
-$string['privacy:metadata:ai_assessment_attempts:final_grade'] = 'The final grade recorded for the attempt.';
-$string['privacy:metadata:ai_assessment_attempts:feedback_summary'] = 'The AI-generated feedback summary.';
-$string['privacy:metadata:ai_assessment_attempts:rubric_breakdown'] = 'Detailed scoring breakdown against the rubric.';
-$string['privacy:metadata:ai_assessment_messages'] = 'Stores the verbatim conversation messages between the student and the AI.';
-$string['privacy:metadata:ai_assessment_messages:role'] = 'The sender of the message (student or AI examiner).';
-$string['privacy:metadata:ai_assessment_messages:content'] = 'The text content of the message.';
+$string['privacy:metadata:aiassessment'] = 'Information about the AI assessment activity settings.';
+$string['privacy:metadata:aiassessment_attempts'] = 'Stores user attempt data, grades, and AI evaluation feedback.';
+$string['privacy:metadata:aiassessment_attempts:userid'] = 'The ID of the student who completed the attempt.';
+$string['privacy:metadata:aiassessment_attempts:raw_grade'] = 'The raw AI-calculated grade.';
+$string['privacy:metadata:aiassessment_attempts:final_grade'] = 'The final grade recorded for the attempt.';
+$string['privacy:metadata:aiassessment_attempts:feedback_summary'] = 'The AI-generated feedback summary.';
+$string['privacy:metadata:aiassessment_attempts:rubric_breakdown'] = 'Detailed scoring breakdown against the rubric.';
+$string['privacy:metadata:aiassessment_messages'] = 'Stores the verbatim conversation messages between the student and the AI.';
+$string['privacy:metadata:aiassessment_messages:role'] = 'The sender of the message (student or AI examiner).';
+$string['privacy:metadata:aiassessment_messages:content'] = 'The text content of the message.';
 $string['privacy:metadata:ai_external'] = 'Student dialogue responses and the assessment rubric are transmitted to the configured AI engine (Core AI, AI Hub, or n8n) to facilitate the interactive exam and generate evaluation results.';

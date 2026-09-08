@@ -15,9 +15,9 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Teacher grading report and attempt review dashboard for mod_ai_assessment.
+ * Teacher grading report and attempt review dashboard for mod_aiassessment.
  *
- * @package     mod_ai_assessment
+ * @package     mod_aiassessment
  * @copyright   2025 Mohammad Nabil <mohammad@smartlearn.education>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -29,15 +29,15 @@ $id        = required_param('id', PARAM_INT); // Course Module ID.
 $attemptid = optional_param('attemptid', 0, PARAM_INT);
 $action    = optional_param('action', '', PARAM_ALPHA);
 
-[$course, $cm] = get_course_and_cm_from_cmid($id, 'ai_assessment');
-$assessment = $DB->get_record('ai_assessment', ['id' => $cm->instance], '*', MUST_EXIST);
+[$course, $cm] = get_course_and_cm_from_cmid($id, 'aiassessment');
+$assessment = $DB->get_record('aiassessment', ['id' => $cm->instance], '*', MUST_EXIST);
 
 require_login($course, true, $cm);
 $context = context_module::instance($cm->id);
-require_capability('mod/ai_assessment:grade', $context);
+require_capability('mod/aiassessment:grade', $context);
 
-$PAGE->set_url('/mod/ai_assessment/report.php', ['id' => $cm->id]);
-$PAGE->set_title(format_string($assessment->name) . ': ' . get_string('teacher_dashboard_title', 'mod_ai_assessment'));
+$PAGE->set_url('/mod/aiassessment/report.php', ['id' => $cm->id]);
+$PAGE->set_title(format_string($assessment->name) . ': ' . get_string('teacher_dashboard_title', 'mod_aiassessment'));
 $PAGE->set_heading(format_string($course->fullname));
 $PAGE->set_context($context);
 
@@ -47,7 +47,7 @@ if ($action === 'saveoverride' && data_submitted() && confirm_sesskey()) {
     $overridefeedback = optional_param('override_feedback', '', PARAM_RAW);
     $targetattemptid  = required_param('target_attemptid', PARAM_INT);
 
-    $attempt = $DB->get_record('ai_assessment_attempts', ['id' => $targetattemptid, 'assessmentid' => $assessment->id], '*', MUST_EXIST);
+    $attempt = $DB->get_record('aiassessment_attempts', ['id' => $targetattemptid, 'assessmentid' => $assessment->id], '*', MUST_EXIST);
 
     $attempt->final_grade      = round($overridegrade, 2);
     $attempt->teacher_override = 1;
@@ -55,34 +55,34 @@ if ($action === 'saveoverride' && data_submitted() && confirm_sesskey()) {
     $attempt->teacher_id       = $USER->id;
     $attempt->timemodified     = time();
 
-    $DB->update_record('ai_assessment_attempts', $attempt);
-    ai_assessment_update_grades($assessment, $attempt->userid);
+    $DB->update_record('aiassessment_attempts', $attempt);
+    aiassessment_update_grades($assessment, $attempt->userid);
 
-    \core\notification::success(get_string('override_success', 'mod_ai_assessment'));
-    redirect(new moodle_url('/mod/ai_assessment/report.php', ['id' => $cm->id, 'attemptid' => $attempt->id, 'action' => 'review']));
+    \core\notification::success(get_string('override_success', 'mod_aiassessment'));
+    redirect(new moodle_url('/mod/aiassessment/report.php', ['id' => $cm->id, 'attemptid' => $attempt->id, 'action' => 'review']));
 }
 
 echo $OUTPUT->header();
 
 // Tab navigation.
 $tabs = [
-    new tabobject('view', new moodle_url('/mod/ai_assessment/view.php', ['id' => $cm->id]), get_string('modulename', 'mod_ai_assessment')),
-    new tabobject('report', new moodle_url('/mod/ai_assessment/report.php', ['id' => $cm->id]), get_string('teacher_dashboard_title', 'mod_ai_assessment')),
+    new tabobject('view', new moodle_url('/mod/aiassessment/view.php', ['id' => $cm->id]), get_string('modulename', 'mod_aiassessment')),
+    new tabobject('report', new moodle_url('/mod/aiassessment/report.php', ['id' => $cm->id]), get_string('teacher_dashboard_title', 'mod_aiassessment')),
 ];
 echo $OUTPUT->tabtree($tabs, 'report');
 
 // Detailed Single Attempt Review View.
 if ($attemptid && $action === 'review') {
-    $attempt = $DB->get_record('ai_assessment_attempts', ['id' => $attemptid, 'assessmentid' => $assessment->id], '*', MUST_EXIST);
+    $attempt = $DB->get_record('aiassessment_attempts', ['id' => $attemptid, 'assessmentid' => $assessment->id], '*', MUST_EXIST);
     $student = $DB->get_record('user', ['id' => $attempt->userid], '*', MUST_EXIST);
 
-    $messages = $DB->get_records('ai_assessment_messages', ['attemptid' => $attempt->id], 'timecreated ASC');
+    $messages = $DB->get_records('aiassessment_messages', ['attemptid' => $attempt->id], 'timecreated ASC');
     $criteria = !empty($attempt->rubric_breakdown) ? json_decode($attempt->rubric_breakdown, true) : [];
     $strengths = !empty($attempt->strengths) ? json_decode($attempt->strengths, true) : [];
     $improvements = !empty($attempt->improvements) ? json_decode($attempt->improvements, true) : [];
 
     echo '<div class="mb-3">';
-    echo '<a href="' . (new moodle_url('/mod/ai_assessment/report.php', ['id' => $cm->id]))->out() . '" class="btn btn-outline-secondary btn-sm rounded-pill">';
+    echo '<a href="' . (new moodle_url('/mod/aiassessment/report.php', ['id' => $cm->id]))->out() . '" class="btn btn-outline-secondary btn-sm rounded-pill">';
     echo '<i class="fa fa-arrow-left me-1"></i>Back to Attempts List</a>';
     echo '</div>';
 
@@ -132,24 +132,24 @@ if ($attemptid && $action === 'review') {
     }
 
     echo '<div class="mt-4 p-3 bg-light rounded-4 border">';
-    echo '<h6 class="fw-bold mb-3"><i class="fa fa-pencil text-primary me-2"></i>' . get_string('override_grade_title', 'mod_ai_assessment') . '</h6>';
-    echo '<form method="post" action="' . (new moodle_url('/mod/ai_assessment/report.php', ['id' => $cm->id]))->out() . '">';
+    echo '<h6 class="fw-bold mb-3"><i class="fa fa-pencil text-primary me-2"></i>' . get_string('override_grade_title', 'mod_aiassessment') . '</h6>';
+    echo '<form method="post" action="' . (new moodle_url('/mod/aiassessment/report.php', ['id' => $cm->id]))->out() . '">';
     echo '<input type="hidden" name="action" value="saveoverride">';
     echo '<input type="hidden" name="sesskey" value="' . sesskey() . '">';
     echo '<input type="hidden" name="target_attemptid" value="' . $attempt->id . '">';
 
     echo '<div class="mb-3">';
-    echo '<label class="form-label small fw-bold">' . get_string('new_grade', 'mod_ai_assessment') . ' (0 - ' . $assessment->grade . '):</label>';
+    echo '<label class="form-label small fw-bold">' . get_string('new_grade', 'mod_aiassessment') . ' (0 - ' . $assessment->grade . '):</label>';
     echo '<input type="number" step="0.1" min="0" max="' . $assessment->grade . '" name="override_grade" class="form-control" value="' . ($attempt->final_grade !== null ? $attempt->final_grade : 0) . '" required>';
     echo '</div>';
 
     echo '<div class="mb-3">';
-    echo '<label class="form-label small fw-bold">' . get_string('new_feedback', 'mod_ai_assessment') . ':</label>';
+    echo '<label class="form-label small fw-bold">' . get_string('new_feedback', 'mod_aiassessment') . ':</label>';
     echo '<textarea name="override_feedback" class="form-control" rows="3">' . s($attempt->teacher_feedback ?? '') . '</textarea>';
     echo '</div>';
 
     echo '<button type="submit" class="btn btn-primary btn-sm rounded-pill px-4">';
-    echo '<i class="fa fa-save me-1"></i>' . get_string('save_grade_override', 'mod_ai_assessment');
+    echo '<i class="fa fa-save me-1"></i>' . get_string('save_grade_override', 'mod_aiassessment');
     echo '</button>';
     echo '</form>';
     echo '</div></div></div>';
@@ -157,7 +157,7 @@ if ($attemptid && $action === 'review') {
     echo '</div></div>';
 } else {
     // Overview Table of All Attempts.
-    $attempts = $DB->get_records('ai_assessment_attempts', ['assessmentid' => $assessment->id], 'timemodified DESC');
+    $attempts = $DB->get_records('aiassessment_attempts', ['assessmentid' => $assessment->id], 'timemodified DESC');
 
     $totalattempts = count($attempts);
     $gradedattempts = 0;
@@ -173,32 +173,32 @@ if ($attemptid && $action === 'review') {
 
     echo '<div class="row mb-4">';
     echo '<div class="col-md-4 mb-2"><div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center">';
-    echo '<div class="text-muted small">' . get_string('total_attempts', 'mod_ai_assessment') . '</div>';
+    echo '<div class="text-muted small">' . get_string('total_attempts', 'mod_aiassessment') . '</div>';
     echo '<h3 class="fw-bold mb-0 text-dark">' . $totalattempts . '</h3>';
     echo '</div></div>';
 
     echo '<div class="col-md-4 mb-2"><div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center">';
-    echo '<div class="text-muted small">' . get_string('graded_attempts', 'mod_ai_assessment') . '</div>';
+    echo '<div class="text-muted small">' . get_string('graded_attempts', 'mod_aiassessment') . '</div>';
     echo '<h3 class="fw-bold mb-0 text-success">' . $gradedattempts . '</h3>';
     echo '</div></div>';
 
     echo '<div class="col-md-4 mb-2"><div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center">';
-    echo '<div class="text-muted small">' . get_string('average_grade', 'mod_ai_assessment') . '</div>';
+    echo '<div class="text-muted small">' . get_string('average_grade', 'mod_aiassessment') . '</div>';
     echo '<h3 class="fw-bold mb-0 text-primary">' . $avggrade . ' <span class="fs-6 text-muted">/ ' . $assessment->grade . '</span></h3>';
     echo '</div></div>';
     echo '</div>';
 
     echo '<div class="card border-0 shadow-sm rounded-4 overflow-hidden">';
-    echo '<div class="card-header bg-white p-3 border-bottom"><h5 class="mb-0 fw-bold">' . get_string('teacher_dashboard_title', 'mod_ai_assessment') . '</h5></div>';
+    echo '<div class="card-header bg-white p-3 border-bottom"><h5 class="mb-0 fw-bold">' . get_string('teacher_dashboard_title', 'mod_aiassessment') . '</h5></div>';
     echo '<div class="table-responsive">';
     echo '<table class="table table-hover align-middle mb-0">';
     echo '<thead class="bg-light"><tr>';
-    echo '<th>' . get_string('student_name', 'mod_ai_assessment') . '</th>';
-    echo '<th class="text-center">' . get_string('attempt_num', 'mod_ai_assessment') . '</th>';
-    echo '<th class="text-center">' . get_string('status', 'mod_ai_assessment') . '</th>';
-    echo '<th class="text-center">' . get_string('grade_display', 'mod_ai_assessment') . '</th>';
-    echo '<th>' . get_string('date_submitted', 'mod_ai_assessment') . '</th>';
-    echo '<th class="text-end">' . get_string('actions', 'mod_ai_assessment') . '</th>';
+    echo '<th>' . get_string('student_name', 'mod_aiassessment') . '</th>';
+    echo '<th class="text-center">' . get_string('attempt_num', 'mod_aiassessment') . '</th>';
+    echo '<th class="text-center">' . get_string('status', 'mod_aiassessment') . '</th>';
+    echo '<th class="text-center">' . get_string('grade_display', 'mod_aiassessment') . '</th>';
+    echo '<th>' . get_string('date_submitted', 'mod_aiassessment') . '</th>';
+    echo '<th class="text-end">' . get_string('actions', 'mod_aiassessment') . '</th>';
     echo '</tr></thead><tbody>';
 
     if (empty($attempts)) {
@@ -212,7 +212,7 @@ if ($attemptid && $action === 'review') {
                 $gradedisplay .= ' <i class="fa fa-pencil text-primary" title="Grade overridden by instructor"></i>';
             }
 
-            $reviewurl = new moodle_url('/mod/ai_assessment/report.php', [
+            $reviewurl = new moodle_url('/mod/aiassessment/report.php', [
                 'id'        => $cm->id,
                 'attemptid' => $a->id,
                 'action'    => 'review',
@@ -224,7 +224,7 @@ if ($attemptid && $action === 'review') {
             echo '<td class="text-center"><span class="badge rounded-pill ' . $statusbadge . '">' . ucfirst($a->status) . '</span></td>';
             echo '<td class="text-center">' . $gradedisplay . '</td>';
             echo '<td>' . ($a->timecompleted ? userdate($a->timecompleted) : 'In progress') . '</td>';
-            echo '<td class="text-end"><a href="' . $reviewurl->out() . '" class="btn btn-sm btn-outline-primary rounded-pill px-3">' . get_string('view_transcript', 'mod_ai_assessment') . '</a></td>';
+            echo '<td class="text-end"><a href="' . $reviewurl->out() . '" class="btn btn-sm btn-outline-primary rounded-pill px-3">' . get_string('view_transcript', 'mod_aiassessment') . '</a></td>';
             echo '</tr>';
         }
     }

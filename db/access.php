@@ -15,9 +15,9 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Capability definitions for mod_ai_assessment.
+ * Capability definitions for mod_aiassessment.
  *
- * @package     mod_ai_assessment
+ * @package     mod_aiassessment
  * @copyright   2025 Mohammad Nabil <mohammad@smartlearn.education>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -25,7 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $capabilities = [
-    'mod/ai_assessment:addinstance' => [
+    'mod/aiassessment:addinstance' => [
         'riskbitmask'  => RISK_XSS,
         'captype'      => 'write',
         'contextlevel' => CONTEXT_COURSE,
@@ -36,7 +36,7 @@ $capabilities = [
         'clonepermissionsfrom' => 'moodle/course:manageactivities',
     ],
 
-    'mod/ai_assessment:view' => [
+    'mod/aiassessment:view' => [
         'captype'      => 'read',
         'contextlevel' => CONTEXT_MODULE,
         'archetypes'   => [
@@ -48,7 +48,7 @@ $capabilities = [
         ],
     ],
 
-    'mod/ai_assessment:submit' => [
+    'mod/aiassessment:submit' => [
         'riskbitmask'  => RISK_SPAM,
         'captype'      => 'write',
         'contextlevel' => CONTEXT_MODULE,
@@ -57,7 +57,7 @@ $capabilities = [
         ],
     ],
 
-    'mod/ai_assessment:grade' => [
+    'mod/aiassessment:grade' => [
         'riskbitmask'  => RISK_XSS,
         'captype'      => 'write',
         'contextlevel' => CONTEXT_MODULE,
@@ -68,7 +68,7 @@ $capabilities = [
         ],
     ],
 
-    'mod/ai_assessment:manageattempts' => [
+    'mod/aiassessment:manageattempts' => [
         'riskbitmask'  => RISK_DATALOSS,
         'captype'      => 'write',
         'contextlevel' => CONTEXT_MODULE,

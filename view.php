@@ -15,9 +15,9 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Main activity view page for mod_ai_assessment.
+ * Main activity view page for mod_aiassessment.
  *
- * @package     mod_ai_assessment
+ * @package     mod_aiassessment
  * @copyright   2025 Mohammad Nabil <mohammad@smartlearn.education>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -29,20 +29,20 @@ $id     = required_param('id', PARAM_INT); // Course Module ID.
 $action = optional_param('action', '', PARAM_ALPHA);
 $attemptid = optional_param('attemptid', 0, PARAM_INT);
 
-[$course, $cm] = get_course_and_cm_from_cmid($id, 'ai_assessment');
-$assessment = $DB->get_record('ai_assessment', ['id' => $cm->instance], '*', MUST_EXIST);
+[$course, $cm] = get_course_and_cm_from_cmid($id, 'aiassessment');
+$assessment = $DB->get_record('aiassessment', ['id' => $cm->instance], '*', MUST_EXIST);
 
 require_login($course, true, $cm);
 $context = context_module::instance($cm->id);
-require_capability('mod/ai_assessment:view', $context);
+require_capability('mod/aiassessment:view', $context);
 
 // Page setup.
-$PAGE->set_url('/mod/ai_assessment/view.php', ['id' => $cm->id]);
+$PAGE->set_url('/mod/aiassessment/view.php', ['id' => $cm->id]);
 $PAGE->set_title(format_string($assessment->name));
 $PAGE->set_heading(format_string($course->fullname));
 $PAGE->set_context($context);
 
-$isgrader = has_capability('mod/ai_assessment:grade', $context);
+$isgrader = has_capability('mod/aiassessment:grade', $context);
 
 // Trigger course module viewed event.
 $event = \core\event\course_module_viewed::create([
@@ -50,15 +50,15 @@ $event = \core\event\course_module_viewed::create([
     'context'  => $context,
 ]);
 $event->add_record_snapshot('course', $course);
-$event->add_record_snapshot('ai_assessment', $assessment);
+$event->add_record_snapshot('aiassessment', $assessment);
 $event->trigger();
 
 // Handle start/retry action.
 if ($action === 'start' && confirm_sesskey()) {
-    require_capability('mod/ai_assessment:submit', $context);
+    require_capability('mod/aiassessment:submit', $context);
     try {
-        $attempt = \mod_ai_assessment\assessment_manager::get_or_create_attempt($assessment, $USER->id, $context->id);
-        redirect(new moodle_url('/mod/ai_assessment/view.php', ['id' => $cm->id]));
+        $attempt = \mod_aiassessment\assessment_manager::get_or_create_attempt($assessment, $USER->id, $context->id);
+        redirect(new moodle_url('/mod/aiassessment/view.php', ['id' => $cm->id]));
     } catch (\moodle_exception $e) {
         \core\notification::error($e->getMessage());
     }
@@ -70,14 +70,14 @@ echo $OUTPUT->header();
 if ($isgrader) {
     $currenttab = ($action === 'report') ? 'report' : 'view';
     $tabs = [
-        new tabobject('view', new moodle_url('/mod/ai_assessment/view.php', ['id' => $cm->id]), get_string('modulename', 'mod_ai_assessment')),
-        new tabobject('report', new moodle_url('/mod/ai_assessment/report.php', ['id' => $cm->id]), get_string('teacher_dashboard_title', 'mod_ai_assessment')),
+        new tabobject('view', new moodle_url('/mod/aiassessment/view.php', ['id' => $cm->id]), get_string('modulename', 'mod_aiassessment')),
+        new tabobject('report', new moodle_url('/mod/aiassessment/report.php', ['id' => $cm->id]), get_string('teacher_dashboard_title', 'mod_aiassessment')),
     ];
     echo $OUTPUT->tabtree($tabs, $currenttab);
 }
 
 // Check student attempts.
-$attempts = $DB->get_records('ai_assessment_attempts', [
+$attempts = $DB->get_records('aiassessment_attempts', [
     'assessmentid' => $assessment->id,
     'userid'       => $USER->id,
 ], 'attemptnumber DESC');
@@ -96,7 +96,7 @@ foreach ($attempts as $att) {
 
 // 1. If an attempt is currently in progress, render the chat interface.
 if ($activeattempt) {
-    $messages = $DB->get_records('ai_assessment_messages', ['attemptid' => $activeattempt->id], 'timecreated ASC');
+    $messages = $DB->get_records('aiassessment_messages', ['attemptid' => $activeattempt->id], 'timecreated ASC');
     $messagelist = [];
     foreach ($messages as $m) {
         $messagelist[] = [
@@ -107,7 +107,7 @@ if ($activeattempt) {
     }
 
     $fs = get_file_storage();
-    $hasdoc = $fs->is_area_empty($context->id, 'mod_ai_assessment', 'reference_files', 0) ? false : true;
+    $hasdoc = $fs->is_area_empty($context->id, 'mod_aiassessment', 'reference_files', 0) ? false : true;
 
     $endinghelp = '';
     if ($assessment->ending_mode === 'fixed_turns') {
@@ -135,13 +135,13 @@ if ($activeattempt) {
         'messages'          => $messagelist,
         'ending_help_text'  => $endinghelp,
         'maxgrade'          => (float)$assessment->grade,
-        'refreshurl'        => (new moodle_url('/mod/ai_assessment/view.php', ['id' => $cm->id]))->out(false),
+        'refreshurl'        => (new moodle_url('/mod/aiassessment/view.php', ['id' => $cm->id]))->out(false),
     ];
 
-    echo $OUTPUT->render_from_template('mod_ai_assessment/chat_view', $templatedata);
+    echo $OUTPUT->render_from_template('mod_aiassessment/chat_view', $templatedata);
 
     // Initialize AMD chat module.
-    $PAGE->requires->js_call_amd('mod_ai_assessment/chat', 'init', [[
+    $PAGE->requires->js_call_amd('mod_aiassessment/chat', 'init', [[
         'cmid'       => $cm->id,
         'attemptid'  => $activeattempt->id,
         'minTurns'   => (int)$assessment->min_turns,
@@ -155,7 +155,7 @@ if ($activeattempt) {
     $strengths = !empty($latestgradedattempt->strengths) ? json_decode($latestgradedattempt->strengths, true) : [];
     $improvements = !empty($latestgradedattempt->improvements) ? json_decode($latestgradedattempt->improvements, true) : [];
 
-    $messages = $DB->get_records('ai_assessment_messages', ['attemptid' => $latestgradedattempt->id], 'timecreated ASC');
+    $messages = $DB->get_records('aiassessment_messages', ['attemptid' => $latestgradedattempt->id], 'timecreated ASC');
     $messagelist = [];
     foreach ($messages as $m) {
         $messagelist[] = [
@@ -174,13 +174,13 @@ if ($activeattempt) {
         $ispassed = ($latestgradedattempt->raw_grade >= 50);
     }
 
-    $retakeurl = new moodle_url('/mod/ai_assessment/view.php', [
+    $retakeurl = new moodle_url('/mod/aiassessment/view.php', [
         'id'      => $cm->id,
         'action'  => 'start',
         'sesskey' => sesskey(),
     ]);
 
-    $exporturl = new moodle_url('/mod/ai_assessment/export.php', [
+    $exporturl = new moodle_url('/mod/aiassessment/export.php', [
         'id'        => $cm->id,
         'attemptid' => $latestgradedattempt->id,
     ]);
@@ -206,20 +206,20 @@ if ($activeattempt) {
         'exporturl'        => $exporturl->out(false),
     ];
 
-    echo $OUTPUT->render_from_template('mod_ai_assessment/results_view', $templatedata);
+    echo $OUTPUT->render_from_template('mod_aiassessment/results_view', $templatedata);
 } else {
     // 3. No attempts yet: Render activity overview & Start button.
     echo $OUTPUT->box_start('generalbox py-4 px-3 bg-white rounded-4 shadow-sm border-0');
     echo $OUTPUT->heading(format_string($assessment->name), 3, 'fw-bold mb-3');
 
     if (!empty($assessment->intro)) {
-        echo format_module_intro('ai_assessment', $assessment, $cm->id);
+        echo format_module_intro('aiassessment', $assessment, $cm->id);
     }
 
     echo '<div class="row mt-4 mb-4">';
     echo '<div class="col-md-6 mb-3">';
     echo '<div class="p-3 bg-light rounded-3">';
-    echo '<h6 class="fw-bold mb-2"><i class="fa fa-info-circle text-primary me-2"></i>' . get_string('instructions_title', 'mod_ai_assessment') . '</h6>';
+    echo '<h6 class="fw-bold mb-2"><i class="fa fa-info-circle text-primary me-2"></i>' . get_string('instructions_title', 'mod_aiassessment') . '</h6>';
     echo '<ul class="list-unstyled mb-0 small text-muted">';
     echo '<li class="mb-1">• <strong>Assessment Format:</strong> Interactive AI Oral Dialogue</li>';
     echo '<li class="mb-1">• <strong>Maximum Turns:</strong> ' . $assessment->max_turns . ' exchanges</li>';
@@ -234,13 +234,13 @@ if ($activeattempt) {
 
     echo '<div class="col-md-6 mb-3">';
     echo '<div class="p-3 bg-light rounded-3">';
-    echo '<h6 class="fw-bold mb-2"><i class="fa fa-sliders text-primary me-2"></i>' . get_string('rubric', 'mod_ai_assessment') . '</h6>';
+    echo '<h6 class="fw-bold mb-2"><i class="fa fa-sliders text-primary me-2"></i>' . get_string('rubric', 'mod_aiassessment') . '</h6>';
     echo '<div class="small text-muted" style="white-space: pre-line;">' . s($assessment->rubric) . '</div>';
     echo '</div>';
     echo '</div>';
     echo '</div>';
 
-    $starturl = new moodle_url('/mod/ai_assessment/view.php', [
+    $starturl = new moodle_url('/mod/aiassessment/view.php', [
         'id'      => $cm->id,
         'action'  => 'start',
         'sesskey' => sesskey(),
@@ -248,7 +248,7 @@ if ($activeattempt) {
 
     echo '<div class="text-center mt-3">';
     echo '<a href="' . $starturl->out() . '" class="btn btn-primary btn-lg rounded-pill px-5 shadow-sm">';
-    echo '<i class="fa fa-comments me-2"></i>' . get_string('start_assessment', 'mod_ai_assessment');
+    echo '<i class="fa fa-comments me-2"></i>' . get_string('start_assessment', 'mod_aiassessment');
     echo '</a>';
     echo '</div>';
 

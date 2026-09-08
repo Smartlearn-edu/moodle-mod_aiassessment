@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="mod/ai_assessment/db" VERSION="20260908" COMMENT="XMLDB file for Moodle mod_ai_assessment">
+<XMLDB PATH="mod/aiassessment/db" VERSION="20260908" COMMENT="XMLDB file for Moodle mod_aiassessment">
   <TABLES>
-    <TABLE NAME="ai_assessment" COMMENT="Main table storing AI assessment activity instances">
+    <TABLE NAME="aiassessment" COMMENT="Main table storing AI assessment activity instances">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="course" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
@@ -33,7 +33,7 @@
       </INDEXES>
     </TABLE>
 
-    <TABLE NAME="ai_assessment_attempts" COMMENT="Stores student attempts and grading results">
+    <TABLE NAME="aiassessment_attempts" COMMENT="Stores student attempts and grading results">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="assessmentid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
@@ -56,14 +56,14 @@
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
-        <KEY NAME="assessmentid" TYPE="foreign" FIELDS="assessmentid" REFTABLE="ai_assessment" REFFIELDS="id"/>
+        <KEY NAME="assessmentid" TYPE="foreign" FIELDS="assessmentid" REFTABLE="aiassessment" REFFIELDS="id"/>
       </KEYS>
       <INDEXES>
         <INDEX NAME="userid_assessmentid" UNIQUE="false" FIELDS="userid, assessmentid"/>
       </INDEXES>
     </TABLE>
 
-    <TABLE NAME="ai_assessment_messages" COMMENT="Stores full conversation history per attempt">
+    <TABLE NAME="aiassessment_messages" COMMENT="Stores full conversation history per attempt">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="attemptid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
@@ -74,7 +74,7 @@
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
-        <KEY NAME="attemptid" TYPE="foreign" FIELDS="attemptid" REFTABLE="ai_assessment_attempts" REFFIELDS="id"/>
+        <KEY NAME="attemptid" TYPE="foreign" FIELDS="attemptid" REFTABLE="aiassessment_attempts" REFFIELDS="id"/>
       </KEYS>
       <INDEXES>
         <INDEX NAME="attemptid_time" UNIQUE="false" FIELDS="attemptid, timecreated"/>

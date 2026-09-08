@@ -14,9 +14,9 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Interactive chat and assessment frontend module for mod_ai_assessment.
+ * Interactive chat and assessment frontend module for mod_aiassessment.
  *
- * @module      mod_ai_assessment/chat
+ * @module      mod_aiassessment/chat
  * @copyright   2025 Mohammad Nabil <mohammad@smartlearn.education>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -105,7 +105,7 @@ define(['jquery', 'core/ajax', 'core/notification'], function($, Ajax, Notificat
             this.setInputsDisabled(true);
 
             var request = {
-                methodname: 'mod_ai_assessment_send_message',
+                methodname: 'mod_aiassessment_send_message',
                 args: {
                     cmid: self.cmid,
                     attemptid: self.attemptid,
@@ -154,7 +154,7 @@ define(['jquery', 'core/ajax', 'core/notification'], function($, Ajax, Notificat
             $('#ai-chat-evaluating-overlay').removeClass('d-none');
 
             var request = {
-                methodname: 'mod_ai_assessment_submit_attempt',
+                methodname: 'mod_aiassessment_submit_attempt',
                 args: {
                     cmid: self.cmid,
                     attemptid: self.attemptid

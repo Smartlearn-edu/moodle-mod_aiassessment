@@ -15,9 +15,9 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Backup structure step for mod_ai_assessment.
+ * Backup structure step for mod_aiassessment.
  *
- * @package     mod_ai_assessment
+ * @package     mod_aiassessment
  * @copyright   2025 Mohammad Nabil <mohammad@smartlearn.education>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -27,7 +27,7 @@ defined('MOODLE_INTERNAL') || die();
 /**
  * Define the complete structure for activity backup.
  */
-class backup_ai_assessment_activity_structure_step extends backup_activity_structure_step {
+class backup_aiassessment_activity_structure_step extends backup_activity_structure_step {
     /**
      * Defines the structure.
      *
@@ -36,7 +36,7 @@ class backup_ai_assessment_activity_structure_step extends backup_activity_struc
     protected function define_structure(): backup_nested_element {
         $userinfo = $this->get_setting_value('userinfo');
 
-        $aiassessment = new backup_nested_element('ai_assessment', ['id'], [
+        $aiassessment = new backup_nested_element('aiassessment', ['id'], [
             'course', 'name', 'intro', 'introformat', 'prompt', 'examiner_persona',
             'rubric', 'opening_mode', 'custom_opening', 'provider', 'ending_mode',
             'min_turns', 'max_turns', 'grade', 'gradepass', 'maxattempts',
@@ -64,19 +64,19 @@ class backup_ai_assessment_activity_structure_step extends backup_activity_struc
         $messages->add_child($message);
 
         // Sources.
-        $aiassessment->set_source_table('ai_assessment', ['id' => backup::VAR_ACTIVITYID]);
+        $aiassessment->set_source_table('aiassessment', ['id' => backup::VAR_ACTIVITYID]);
 
         if ($userinfo) {
-            $attempt->set_source_table('ai_assessment_attempts', ['assessmentid' => backup::VAR_PARENTID]);
-            $message->set_source_table('ai_assessment_messages', ['attemptid' => backup::VAR_PARENTID]);
+            $attempt->set_source_table('aiassessment_attempts', ['assessmentid' => backup::VAR_PARENTID]);
+            $message->set_source_table('aiassessment_messages', ['attemptid' => backup::VAR_PARENTID]);
         }
 
         // Annotations.
         $attempt->annotate_ids('user', 'userid');
         $attempt->annotate_ids('user', 'teacher_id');
 
-        $aiassessment->annotate_files('mod_ai_assessment', 'intro', null);
-        $aiassessment->annotate_files('mod_ai_assessment', 'reference_files', null);
+        $aiassessment->annotate_files('mod_aiassessment', 'intro', null);
+        $aiassessment->annotate_files('mod_aiassessment', 'reference_files', null);
 
         return $this->prepare_activity_structure($aiassessment);
     }

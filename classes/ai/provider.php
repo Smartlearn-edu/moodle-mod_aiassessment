@@ -14,14 +14,14 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace mod_ai_assessment\ai;
+namespace mod_aiassessment\ai;
 
 /**
- * Unified AI provider abstraction for mod_ai_assessment.
+ * Unified AI provider abstraction for mod_aiassessment.
  *
  * Routes text generation requests through local_aihub, Moodle core_ai, or n8n webhook.
  *
- * @package     mod_ai_assessment
+ * @package     mod_aiassessment
  * @copyright   2025 Mohammad Nabil <mohammad@smartlearn.education>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -43,7 +43,7 @@ class provider {
         int $userid,
         string $description = 'AI Assessment'
     ): array {
-        $selectedprovider = get_config('mod_ai_assessment', 'provider') ?: 'default';
+        $selectedprovider = get_config('mod_aiassessment', 'provider') ?: 'default';
 
         // Provider mode: Strict Core AI.
         if ($selectedprovider === 'core_ai') {
@@ -57,7 +57,7 @@ class provider {
             }
             return [
                 'success'  => false,
-                'response' => get_string('error_aihub_required', 'mod_ai_assessment'),
+                'response' => get_string('error_aihub_required', 'mod_aiassessment'),
             ];
         }
 
@@ -69,7 +69,7 @@ class provider {
             }
 
             // Check if fallback on failure is enabled.
-            $fallback = get_config('mod_ai_assessment', 'coreai_fallback');
+            $fallback = get_config('mod_aiassessment', 'coreai_fallback');
             $fallbackenabled = ($fallback !== false) ? (bool)$fallback : true;
             if (!$fallbackenabled) {
                 return $n8nresult;
@@ -86,7 +86,7 @@ class provider {
         }
 
         // 2. Moodle Core AI subsystem fallback.
-        $fallbacksetting = get_config('mod_ai_assessment', 'coreai_fallback');
+        $fallbacksetting = get_config('mod_aiassessment', 'coreai_fallback');
         $fallbackenabled = ($fallbacksetting !== false) ? (bool)$fallbacksetting : true;
 
         if ($fallbackenabled) {
@@ -95,7 +95,7 @@ class provider {
 
         return [
             'success'  => false,
-            'response' => get_string('error_ai_service', 'mod_ai_assessment', 'No active AI provider configured.'),
+            'response' => get_string('error_ai_service', 'mod_aiassessment', 'No active AI provider configured.'),
         ];
     }
 
@@ -126,7 +126,7 @@ class provider {
                 $systemprompt,
                 $userprompt,
                 false,
-                'mod_ai_assessment',
+                'mod_aiassessment',
                 $description
             );
 
@@ -169,7 +169,7 @@ class provider {
         if (!class_exists('\core_ai\manager')) {
             return [
                 'success'  => false,
-                'response' => get_string('error_ai_service', 'mod_ai_assessment', 'Moodle Core AI subsystem is not available on this version.'),
+                'response' => get_string('error_ai_service', 'mod_aiassessment', 'Moodle Core AI subsystem is not available on this version.'),
             ];
         }
 
@@ -220,17 +220,17 @@ class provider {
         int $userid,
         string $description
     ): array {
-        $webhookurl = get_config('mod_ai_assessment', 'n8n_webhook_url');
+        $webhookurl = get_config('mod_aiassessment', 'n8n_webhook_url');
         if (empty($webhookurl)) {
             return [
                 'success'  => false,
-                'response' => get_string('error_n8n_not_configured', 'mod_ai_assessment'),
+                'response' => get_string('error_n8n_not_configured', 'mod_aiassessment'),
             ];
         }
 
-        $token = get_config('mod_ai_assessment', 'n8n_auth_token');
-        $headername = get_config('mod_ai_assessment', 'n8n_header_name') ?: 'Authorization';
-        $timeout = (int)get_config('mod_ai_assessment', 'n8n_timeout');
+        $token = get_config('mod_aiassessment', 'n8n_auth_token');
+        $headername = get_config('mod_aiassessment', 'n8n_header_name') ?: 'Authorization';
+        $timeout = (int)get_config('mod_aiassessment', 'n8n_timeout');
         if ($timeout <= 0) {
             $timeout = 45;
         }
@@ -279,7 +279,7 @@ class provider {
             if ($statuscode < 200 || $statuscode >= 300) {
                 return [
                     'success'  => false,
-                    'response' => get_string('error_n8n_request_failed', 'mod_ai_assessment', 'HTTP ' . $statuscode),
+                    'response' => get_string('error_n8n_request_failed', 'mod_aiassessment', 'HTTP ' . $statuscode),
                 ];
             }
 
@@ -313,12 +313,12 @@ class provider {
 
             return [
                 'success'  => false,
-                'response' => get_string('error_n8n_invalid_response', 'mod_ai_assessment'),
+                'response' => get_string('error_n8n_invalid_response', 'mod_aiassessment'),
             ];
         } catch (\Throwable $e) {
             return [
                 'success'  => false,
-                'response' => get_string('error_n8n_request_failed', 'mod_ai_assessment', $e->getMessage()),
+                'response' => get_string('error_n8n_request_failed', 'mod_aiassessment', $e->getMessage()),
             ];
         }
     }

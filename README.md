@@ -1,4 +1,4 @@
-# AI Assessment Activity Module (`mod_ai_assessment`)
+# AI Assessment Activity Module (`mod_aiassessment`)
 
 An interactive, AI-powered conversational assessment activity for Moodle 4.5 – 5.2+.
 
@@ -43,16 +43,16 @@ Instead of fixed questions and static multiple-choice answers, **AI Assessment**
 ## Directory Structure
 
 ```
-mod_ai_assessment/
+mod_aiassessment/
 ├── amd/
 │   ├── build/chat.min.js
 │   └── src/chat.js
 ├── backup/
 │   └── moodle2/
-│       ├── backup_ai_assessment_activity_task.class.php
-│       ├── backup_ai_assessment_stepslib.php
-│       ├── restore_ai_assessment_activity_task.class.php
-│       └── restore_ai_assessment_stepslib.php
+│       ├── backup_aiassessment_activity_task.class.php
+│       ├── backup_aiassessment_stepslib.php
+│       ├── restore_aiassessment_activity_task.class.php
+│       └── restore_aiassessment_stepslib.php
 ├── classes/
 │   ├── ai/
 │   │   └── provider.php
@@ -72,7 +72,7 @@ mod_ai_assessment/
 │   └── services.php
 ├── lang/
 │   └── en/
-│       └── ai_assessment.php
+│       └── aiassessment.php
 ├── pix/
 │   └── icon.svg
 ├── export.php

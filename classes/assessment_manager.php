@@ -14,15 +14,15 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace mod_ai_assessment;
+namespace mod_aiassessment;
 
-use mod_ai_assessment\ai\provider;
-use mod_ai_assessment\extractor\document_extractor;
+use mod_aiassessment\ai\provider;
+use mod_aiassessment\extractor\document_extractor;
 
 /**
  * Main business logic orchestrator for attempts, dialogues, and automated grading.
  *
- * @package     mod_ai_assessment
+ * @package     mod_aiassessment
  * @copyright   2025 Mohammad Nabil <mohammad@smartlearn.education>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -43,7 +43,7 @@ class assessment_manager {
         global $DB;
 
         // Check for active in-progress attempt.
-        $active = $DB->get_record('ai_assessment_attempts', [
+        $active = $DB->get_record('aiassessment_attempts', [
             'assessmentid' => $assessment->id,
             'userid'       => $userid,
             'status'       => 'in_progress',
@@ -54,13 +54,13 @@ class assessment_manager {
         }
 
         // Count prior attempts.
-        $priorcount = $DB->count_records('ai_assessment_attempts', [
+        $priorcount = $DB->count_records('aiassessment_attempts', [
             'assessmentid' => $assessment->id,
             'userid'       => $userid,
         ]);
 
         if ($assessment->maxattempts > 0 && $priorcount >= $assessment->maxattempts) {
-            throw new \moodle_exception('error_max_attempts_reached', 'mod_ai_assessment');
+            throw new \moodle_exception('error_max_attempts_reached', 'mod_aiassessment');
         }
 
         $attempt = (object)[
@@ -83,7 +83,7 @@ class assessment_manager {
             'timecompleted'     => 0,
         ];
 
-        $attemptid = $DB->insert_record('ai_assessment_attempts', $attempt);
+        $attemptid = $DB->insert_record('aiassessment_attempts', $attempt);
         $attempt->id = $attemptid;
 
         // Generate or insert opening question.
@@ -138,7 +138,7 @@ class assessment_manager {
             'tokens'       => 0,
             'timecreated'  => time(),
         ];
-        $DB->insert_record('ai_assessment_messages', $msg);
+        $DB->insert_record('aiassessment_messages', $msg);
     }
 
     /**
@@ -159,12 +159,12 @@ class assessment_manager {
         global $DB;
 
         if ($attempt->status !== 'in_progress') {
-            throw new \moodle_exception('error_no_active_attempt', 'mod_ai_assessment');
+            throw new \moodle_exception('error_no_active_attempt', 'mod_aiassessment');
         }
 
         $studentmessage = trim($studentmessage);
         if (empty($studentmessage)) {
-            throw new \moodle_exception('error_empty_message', 'mod_ai_assessment');
+            throw new \moodle_exception('error_empty_message', 'mod_aiassessment');
         }
 
         // Record student message.
@@ -175,12 +175,12 @@ class assessment_manager {
             'tokens'      => 0,
             'timecreated' => time(),
         ];
-        $DB->insert_record('ai_assessment_messages', $usermsg);
+        $DB->insert_record('aiassessment_messages', $usermsg);
 
         // Update turns count.
         $attempt->turns_count++;
         $attempt->timemodified = time();
-        $DB->update_record('ai_assessment_attempts', $attempt);
+        $DB->update_record('aiassessment_attempts', $attempt);
 
         // Check if fixed turns trigger reached.
         $shouldevaluate = false;
@@ -215,7 +215,7 @@ class assessment_manager {
         }
 
         // Fetch recent conversation history.
-        $messages = $DB->get_records('ai_assessment_messages', ['attemptid' => $attempt->id], 'timecreated ASC');
+        $messages = $DB->get_records('aiassessment_messages', ['attemptid' => $attempt->id], 'timecreated ASC');
         $conversationtext = '';
         foreach ($messages as $m) {
             $rolelabel = ($m->role === 'assistant') ? 'Examiner' : 'Student';
@@ -242,7 +242,7 @@ class assessment_manager {
             'tokens'      => 0,
             'timecreated' => time(),
         ];
-        $aimsgid = $DB->insert_record('ai_assessment_messages', $aimsg);
+        $aimsgid = $DB->insert_record('aiassessment_messages', $aimsg);
         $aimsg->id = $aimsgid;
 
         $evaluationresult = null;
@@ -278,10 +278,10 @@ class assessment_manager {
      */
     public static function evaluate_and_grade_attempt(\stdClass $assessment, \stdClass $attempt, int $contextid): \stdClass {
         global $DB, $CFG;
-        require_once($CFG->dirroot . '/mod/ai_assessment/lib.php');
+        require_once($CFG->dirroot . '/mod/aiassessment/lib.php');
 
         // Compile full verbatim transcript.
-        $messages = $DB->get_records('ai_assessment_messages', ['attemptid' => $attempt->id], 'timecreated ASC');
+        $messages = $DB->get_records('aiassessment_messages', ['attemptid' => $attempt->id], 'timecreated ASC');
         $transcript = '';
         foreach ($messages as $m) {
             $label = ($m->role === 'assistant') ? 'Examiner' : 'Student';
@@ -365,10 +365,10 @@ class assessment_manager {
         $attempt->timemodified     = time();
         $attempt->timecompleted    = time();
 
-        $DB->update_record('ai_assessment_attempts', $attempt);
+        $DB->update_record('aiassessment_attempts', $attempt);
 
         // Immediate Moodle Gradebook sync.
-        ai_assessment_update_grades($assessment, $attempt->userid);
+        aiassessment_update_grades($assessment, $attempt->userid);
 
         return $attempt;
     }
