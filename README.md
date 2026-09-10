@@ -1,93 +1,107 @@
-# AI Assessment Activity Module (`mod_aiassessment`)
+# AI Assessment (`mod_aiassessment`) — Free Community Edition
 
-An interactive, AI-powered conversational assessment activity for Moodle 4.5 – 5.2+.
+[![Moodle](https://img.shields.io/badge/Moodle-4.5%20to%205.2+-orange.svg)](https://moodle.org)
+[![PHP](https://img.shields.io/badge/PHP-8.1%20%7C%208.2%20%7C%208.3%20%7C%208.4-blue.svg)](https://php.net)
+[![License](https://img.shields.io/badge/License-GPL%20v3-green.svg)](https://www.gnu.org/licenses/gpl-3.0.html)
+[![Maturity](https://img.shields.io/badge/Maturity-Stable-brightgreen.svg)](https://moodle.org/plugins/)
 
-Instead of fixed questions and static multiple-choice answers, **AI Assessment** engages students in an active oral examination (*viva voce*), Socratic dialogue, or scenario-based interview. Upon dialogue completion, an automated evaluation engine scores the student's verbatim responses against teacher-defined rubrics and synchronizes the grade directly into the Moodle Gradebook.
+**AI Assessment** is an open-source Moodle activity module that transforms conventional static testing into an **interactive, AI-powered conversational examination** (*viva voce*), Socratic dialogue, or scenario-based interview.
 
----
-
-## Key Features
-
-1. **Interactive AI Oral Examination**:
-   - Students engage in real-time, multi-turn dialogue with an AI examiner.
-   - Dual-Phase AI architecture: The conversational examiner asks probing questions without revealing solutions; a dedicated evaluator assesses the complete transcript against the rubric upon submission.
-   - Anti-jailbreak protection prevents students from bypassing the assessment via prompt injection.
-
-2. **Unified Multi-Provider AI Architecture**:
-   - **Moodle Core AI Subsystem (`core_ai`)**: Native Moodle 4.5+ integration.
-   - **AI Hub (`local_aihub`)**: Connects directly to centralized local AI Hub if installed.
-   - **n8n Webhook / Automation**: Sends structured webhook payloads to external n8n workflows with token authentication and timeout management.
-   - Automatic fallback handling ensures assessments run reliably.
-
-3. **Flexible Dialogue Triggers**:
-   - **Fixed Turns**: Automatically concludes after a set number of student turns (e.g. exactly 5 responses).
-   - **Student-Triggered**: Student can submit when ready once a minimum turns threshold is satisfied.
-   - **AI-Driven (Adaptive)**: The AI examiner dynamically concludes the interview when it has gathered sufficient evidence of student mastery.
-
-4. **Document Grounding (PDF & DOCX)**:
-   - Teachers can attach reference reading, case studies, or prompt sheets (PDF or Word DOCX).
-   - Built-in text extraction injects document content directly into the examiner context.
-
-5. **Gradebook Integration & Teacher Moderation**:
-   - Immediate push to Moodle Gradebook (`grade_item`) upon evaluation completion.
-   - Teacher Review Dashboard: Teachers can inspect full transcripts, view the rubric criteria scoring breakdown, and manually override grades and feedback.
-   - Downloadable/Printable assessment reports (PDF ready).
-
-6. **Moodle Standards & Compliance**:
-   - Full GDPR Privacy API implementation (`\core_privacy`).
-   - Moodle 2 Backup and Restore handlers.
-   - Clean, modern Bootstrap 5 UI.
+Instead of rigid multiple-choice questions, students engage in multi-turn dialogues with an AI examiner. Upon dialogue completion, an automated evaluation engine scores the student's verbatim responses against teacher-defined rubrics and synchronizes the grade directly into the Moodle Gradebook.
 
 ---
 
-## Directory Structure
+## 🌟 Key Features (Free Community Edition)
 
+### 1. 🎓 Interactive AI Oral Examination (*Viva Voce*)
+- Students converse in real-time, multi-turn dialogues with an AI examiner.
+- **Dual-Phase AI Architecture**: The conversational examiner asks probing questions without revealing solutions; a dedicated evaluator assesses the complete transcript against the rubric upon submission.
+- Anti-jailbreak protection prevents students from bypassing the assessment via prompt injection.
+
+### 2. 🔌 Unified Multi-Provider AI Engine
+- **Moodle Core AI Subsystem (`core_ai`)**: Native Moodle 4.5+ AI subsystem support.
+- **Institutional AI Hub (`local_aihub`)**: Direct connection to centralized campus AI gateways.
+- **n8n / Webhook Automation**: Secure webhook payloads with Bearer token authentication.
+
+### 3. 🎯 Flexible Dialogue & Turn Controls
+- **Fixed Turns**: Automatically concludes after a set number of student turns (e.g., exactly 5 responses).
+- **Student-Triggered**: Allows students to submit when ready once a minimum turns threshold is reached.
+- **AI-Driven (Adaptive)**: The AI examiner dynamically concludes the interview when sufficient evidence of student understanding is gathered.
+
+### 4. 📄 Document Grounding (PDF & DOCX)
+- Teachers can attach reference reading, case studies, or prompt sheets (PDF or Word DOCX).
+- Built-in text extraction injects document content directly into the examiner context.
+
+### 5. 📊 Gradebook Synchronization & Teacher Moderation
+- Immediate push to Moodle Gradebook (`grade_item`) upon evaluation completion.
+- **Teacher Review Dashboard**: Instructors can inspect full transcripts, view the rubric criteria scoring breakdown, and manually override grades and feedback.
+- Print-ready assessment reports.
+
+### 6. 🔒 Enterprise Privacy & Compliance
+- Full **GDPR Privacy API** implementation (`\core_privacy`).
+- Native **Moodle 2 Backup & Restore** support.
+- Clean Bootstrap 5 responsive UI.
+
+---
+
+## 💎 Free vs. Pro Edition Comparison
+
+| Feature | Free Community Edition | Pro / Enterprise Edition |
+| :--- | :---: | :---: |
+| **Interactive AI Viva Voce Chat** | ✅ Included | ✅ Included |
+| **Multi-Provider AI (Core AI, AI Hub, n8n)** | ✅ Included | ✅ Included |
+| **Document Grounding (PDF / DOCX)** | ✅ Included | ✅ Included |
+| **Automated Rubric Evaluation** | ✅ Included | ✅ Included |
+| **Gradebook Sync & Teacher Overrides** | ✅ Included | ✅ Included |
+| **GDPR Privacy & Backup/Restore APIs** | ✅ Included | ✅ Included |
+| **Speech-to-Text (STT) Student Voice Input** | ❌ | ✅ Included |
+| **Text-to-Speech (TTS) Examiner Voice Narration** | ❌ | ✅ Included |
+| **Real-time SSE Word-by-Word Streaming** | ❌ | ✅ Included |
+| **Academic Integrity Shield (Tab-switch & Paste audit)** | ❌ | ✅ Included |
+| **Persona Presets & Course Template Library** | ❌ | ✅ Included |
+| **OSCE Healthcare Patient Simulation Mode** | ❌ | ✅ Included |
+| **Cohort Analytics & Competency Mapping** | ❌ | ✅ Included |
+
+---
+
+## 📋 System Requirements
+
+- **Moodle**: 4.5, 5.0, 5.1, 5.2+
+- **PHP**: 8.1, 8.2, 8.3, or 8.4
+- **Database**: MySQL 8.0+, MariaDB 10.6+, or PostgreSQL 13+
+
+---
+
+## 🚀 Installation
+
+### Option A: Via Moodle Plugins Directory (Recommended)
+1. Log in to your Moodle site as an administrator.
+2. Navigate to **Site Administration > Plugins > Install plugins**.
+3. Search for **AI Assessment** and click **Install**.
+
+### Option B: Manual Installation via Git
+Clone this repository into your Moodle `mod/aiassessment` directory:
+```bash
+cd /path/to/moodle/mod
+git clone https://github.com/Smartlearn-edu/moodle-mod_aiassessment.git aiassessment
 ```
-mod_aiassessment/
-├── amd/
-│   ├── build/chat.min.js
-│   └── src/chat.js
-├── backup/
-│   └── moodle2/
-│       ├── backup_aiassessment_activity_task.class.php
-│       ├── backup_aiassessment_stepslib.php
-│       ├── restore_aiassessment_activity_task.class.php
-│       └── restore_aiassessment_stepslib.php
-├── classes/
-│   ├── ai/
-│   │   └── provider.php
-│   ├── external/
-│   │   ├── get_attempt_data.php
-│   │   ├── override_grade.php
-│   │   ├── send_message.php
-│   │   └── submit_attempt.php
-│   ├── extractor/
-│   │   └── document_extractor.php
-│   ├── privacy/
-│   │   └── provider.php
-│   └── assessment_manager.php
-├── db/
-│   ├── access.php
-│   ├── install.xml
-│   └── services.php
-├── lang/
-│   └── en/
-│       └── aiassessment.php
-├── pix/
-│   └── icon.svg
-├── export.php
-├── lib.php
-├── mod_form.php
-├── report.php
-├── settings.php
-├── styles.css
-├── version.php
-└── view.php
-```
+
+Visit **Site Administration > Notifications** to complete the database installation.
 
 ---
 
-## License
+## ⚙️ Configuration
 
-GNU General Public License v3 or later.
-Copyright 2025 Mohammad Nabil <mohammad@smartlearn.education>
+1. Go to **Site Administration > Plugins > Activity modules > AI Assessment**.
+2. Select your default AI Provider:
+   - **Moodle Core AI (`core_ai`)**: Uses Moodle's built-in AI providers configured in *Site Administration > AI*.
+   - **AI Hub (`local_aihub`)**: Integrates with the SmartLearn AI Hub plugin.
+   - **n8n / Webhook**: Enter your webhook endpoint URL and bearer token.
+3. Save changes.
+
+---
+
+## 📄 License
+
+Licensed under the [GNU General Public License, Version 3](https://www.gnu.org/licenses/gpl-3.0.html).  
+Copyright 2025–2026 Mohammad Nabil <mohammad@smartlearn.education> | SmartLearn Education

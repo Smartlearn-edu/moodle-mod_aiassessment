@@ -1,0 +1,5 @@
+# Git attributes for mod_aiassessment
+.git export-ignore
+.gitignore export-ignore
+.gitattributes export-ignore
+IMPLEMENTATION_PLAN.md export-ignore
