@@ -311,22 +311,21 @@ class assessment_manager {
             "  ],\n" .
             '  "strengths": ["<strength 1>", "<strength 2>"],' . "\n" .
             '  "improvements": ["<area 1>", "<area 2>"],' . "\n" .
-            '  "summary": "<Comprehensive 2-3 paragraph academic evaluation feedback>"' . "\n" .
+            '  "summary": "<Comprehensive single-string evaluation feedback. Do not use unescaped linebreaks or detached strings.>"' . "\n" .
             "}";
 
         $evaluserprompt = "Here is the complete assessment transcript:\n\n" . $transcript . "\n\nOutput the JSON evaluation now:";
 
         $result = provider::generate_text($evaluationsystemprompt, $evaluserprompt, $contextid, $attempt->userid, 'Assessment Rubric Evaluation');
 
-        $rawgrade = 70.0;
-        $summary = 'Assessment completed.';
+        $rawgrade = 0.0;
+        $summary = '';
         $criteriadata = [];
         $strengths = [];
         $improvements = [];
 
         if (!empty($result['success'])) {
-            $jsonstr = static::extract_json_from_text($result['response']);
-            $parsed = json_decode($jsonstr, true);
+            $parsed = static::clean_and_decode_json($result['response']);
 
             if (is_array($parsed)) {
                 if (isset($parsed['score_percent'])) {
@@ -337,6 +336,13 @@ class assessment_manager {
                 }
                 if (!empty($parsed['criteria']) && is_array($parsed['criteria'])) {
                     $criteriadata = $parsed['criteria'];
+                    // If score_percent was missing, compute average from criteria scores.
+                    if (!isset($parsed['score_percent']) && !empty($criteriadata)) {
+                        $scores = array_column($criteriadata, 'score');
+                        if (!empty($scores)) {
+                            $rawgrade = round(array_sum($scores) / count($scores), 2);
+                        }
+                    }
                 }
                 if (!empty($parsed['strengths']) && is_array($parsed['strengths'])) {
                     $strengths = $parsed['strengths'];
@@ -344,8 +350,15 @@ class assessment_manager {
                 if (!empty($parsed['improvements']) && is_array($parsed['improvements'])) {
                     $improvements = $parsed['improvements'];
                 }
+            }
+        }
+
+        // Safety guarantee: Ensure summary is never empty or raw JSON.
+        if (empty($summary) || preg_match('/^\s*\{.*"score_percent"/s', $summary)) {
+            if (!empty($criteriadata)) {
+                $summary = 'Assessment completed. Please review the detailed criteria feedback below.';
             } else {
-                $summary = $result['response'];
+                $summary = 'Assessment evaluation completed.';
             }
         }
 
@@ -371,6 +384,83 @@ class assessment_manager {
         aiassessment_update_grades($assessment, $attempt->userid);
 
         return $attempt;
+    }
+
+    /**
+     * Cleans, sanitizes, and decodes LLM JSON output with recovery fallbacks.
+     *
+     * @param string $text Raw text from LLM.
+     * @return array|null Parsed data or null on failure.
+     */
+    protected static function clean_and_decode_json(string $text): ?array {
+        $jsonstr = static::extract_json_from_text($text);
+
+        // 1. Direct standard decode.
+        $data = json_decode($jsonstr, true);
+        if (is_array($data)) {
+            return $data;
+        }
+
+        // 2. Fix detached adjacent string literals like "para 1"\s*\n+\s*"para 2".
+        $cleaned = preg_replace('/"([^"\\\\]*(?:\\\\.[^"\\\\]*)*)"\s*\n+\s*"([^"\\\\]*(?:\\\\.[^"\\\\]*)*)"/', '"$1\n\n$2"', $jsonstr);
+        $data = json_decode($cleaned, true);
+        if (is_array($data)) {
+            return $data;
+        }
+
+        // 3. Remove trailing commas in objects and arrays.
+        $cleaned = preg_replace('/,\s*([\}\]])/', '$1', $cleaned);
+        $data = json_decode($cleaned, true);
+        if (is_array($data)) {
+            return $data;
+        }
+
+        // 4. Sanitize unescaped control characters.
+        $cleaned = preg_replace('/[\x00-\x09\x0B\x0C\x0E-\x1F\x7F]/', ' ', $cleaned);
+        $data = json_decode($cleaned, true);
+        if (is_array($data)) {
+            return $data;
+        }
+
+        // 5. Fallback regex recovery of core fields if full JSON structure has a syntax error.
+        $recovered = [];
+
+        if (preg_match('/"score_percent"\s*:\s*(\d+(?:\.\d+)?)/', $jsonstr, $m)) {
+            $recovered['score_percent'] = (float)$m[1];
+        }
+
+        if (preg_match('/"summary"\s*:\s*"([^"\\\\]*(?:\\\\.[^"\\\\]*)*)"/s', $jsonstr, $m)) {
+            $recovered['summary'] = stripcslashes($m[1]);
+        }
+
+        if (preg_match('/"strengths"\s*:\s*\[(.*?)\]/s', $jsonstr, $m)) {
+            if (preg_match_all('/"([^"\\\\]*(?:\\\\.[^"\\\\]*)*)"/', $m[1], $items)) {
+                $recovered['strengths'] = array_map('stripcslashes', $items[1]);
+            }
+        }
+
+        if (preg_match('/"improvements"\s*:\s*\[(.*?)\]/s', $jsonstr, $m)) {
+            if (preg_match_all('/"([^"\\\\]*(?:\\\\.[^"\\\\]*)*)"/', $m[1], $items)) {
+                $recovered['improvements'] = array_map('stripcslashes', $items[1]);
+            }
+        }
+
+        if (preg_match_all('/\{\s*"name"\s*:\s*"([^"]+)"\s*,\s*"score"\s*:\s*(\d+)\s*,\s*"feedback"\s*:\s*"([^"\\\\]*(?:\\\\.[^"\\\\]*)*)"/s', $jsonstr, $matches, PREG_SET_ORDER)) {
+            $recovered['criteria'] = [];
+            foreach ($matches as $match) {
+                $recovered['criteria'][] = [
+                    'name'     => $match[1],
+                    'score'    => (int)$match[2],
+                    'feedback' => stripcslashes($match[3]),
+                ];
+            }
+        }
+
+        if (!empty($recovered)) {
+            return $recovered;
+        }
+
+        return null;
     }
 
     /**
@@ -408,10 +498,21 @@ class assessment_manager {
         $strengths = !empty($attempt->strengths) ? json_decode($attempt->strengths, true) : [];
         $improvements = !empty($attempt->improvements) ? json_decode($attempt->improvements, true) : [];
 
+        // Protection: If feedback_summary contains raw JSON (e.g. from an earlier unparsed attempt), extract clean summary.
+        $summary = (string)$attempt->feedback_summary;
+        if (preg_match('/^\s*\{.*"score_percent"/s', $summary)) {
+            $parsed = static::clean_and_decode_json($summary);
+            if (is_array($parsed) && !empty($parsed['summary'])) {
+                $summary = $parsed['summary'];
+            } else {
+                $summary = 'Assessment evaluation completed.';
+            }
+        }
+
         return [
             'raw_grade'         => (float)$attempt->raw_grade,
             'final_grade'       => (float)$attempt->final_grade,
-            'feedback_summary'  => $attempt->feedback_summary,
+            'feedback_summary'  => $summary,
             'criteria'          => is_array($criteria) ? $criteria : [],
             'strengths'         => is_array($strengths) ? $strengths : [],
             'improvements'      => is_array($improvements) ? $improvements : [],
