@@ -34,7 +34,7 @@ class mod_aiassessment_mod_form extends moodleform_mod {
      * Defines the form elements.
      */
     public function definition(): void {
-        global $CFG;
+        global $CFG, $COURSE;
 
         $mform = $this->_form;
 
@@ -65,13 +65,13 @@ class mod_aiassessment_mod_form extends moodleform_mod {
         $mform->addElement('textarea', 'examiner_persona', get_string('examiner_persona', 'mod_aiassessment'), ['rows' => 4, 'cols' => 60]);
         $mform->setType('examiner_persona', PARAM_RAW);
         $mform->addHelpButton('examiner_persona', 'examiner_persona', 'mod_aiassessment');
-        $mform->setDefault('examiner_persona', 'You are an academic examiner conducting an oral exam (viva voce). Your tone is encouraging yet rigorous. Ask probing questions one at a time. Challenge assumptions politely and verify depth of understanding.');
+        $mform->setDefault('examiner_persona', get_string('default_examiner_persona', 'mod_aiassessment'));
 
         $mform->addElement('textarea', 'rubric', get_string('rubric', 'mod_aiassessment'), ['rows' => 6, 'cols' => 60]);
         $mform->setType('rubric', PARAM_RAW);
         $mform->addRule('rubric', null, 'required', null, 'client');
         $mform->addHelpButton('rubric', 'rubric', 'mod_aiassessment');
-        $mform->setDefault('rubric', "1. Conceptual Understanding (40%): Demonstrates accurate knowledge of core concepts.\n2. Critical Thinking & Reasoning (30%): Analyzes problems logically and justifies assertions.\n3. Application & Synthesis (30%): Relates principles to real-world scenarios or concrete examples.");
+        $mform->setDefault('rubric', get_string('default_rubric', 'mod_aiassessment'));
 
         $openingoptions = [
             'ai_generated' => get_string('opening_ai_generated', 'mod_aiassessment'),
@@ -119,7 +119,7 @@ class mod_aiassessment_mod_form extends moodleform_mod {
 
         $filemanageroptions = [
             'subdirs'        => 0,
-            'maxbytes'       => 20 * 1024 * 1024,
+            'maxbytes'       => get_max_upload_file_size($CFG->maxbytes, $COURSE->maxbytes),
             'maxfiles'       => 1,
             'accepted_types' => ['.pdf', '.docx', '.txt'],
         ];
@@ -204,7 +204,7 @@ class mod_aiassessment_mod_form extends moodleform_mod {
         }
 
         if ($data['ending_mode'] !== 'fixed_turns' && $minturns > $maxturns) {
-            $errors['min_turns'] = get_string('error_min_turns_not_met', 'mod_aiassessment', $maxturns);
+            $errors['min_turns'] = get_string('error_min_turns_exceeds_max', 'mod_aiassessment', $maxturns);
         }
 
         return $errors;

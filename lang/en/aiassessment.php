@@ -196,3 +196,57 @@ $string['privacy:metadata:aiassessment_messages'] = 'Stores the verbatim convers
 $string['privacy:metadata:aiassessment_messages:role'] = 'The sender of the message (student or AI examiner).';
 $string['privacy:metadata:aiassessment_messages:content'] = 'The text content of the message.';
 $string['privacy:metadata:ai_external'] = 'Student dialogue responses and the assessment rubric are transmitted to the configured AI engine (Core AI, AI Hub, or n8n) to facilitate the interactive exam and generate evaluation results.';
+$string['privacy:metadata:aiassessment_attempts:teacher_id'] = 'The ID of the instructor who applied a manual grade override.';
+$string['privacy:metadata:aiassessment_attempts:teacher_feedback'] = 'Custom instructor feedback recorded during grade moderation.';
+$string['privacy:metadata:aiassessment_attempts:strengths'] = 'The strengths identified by the AI evaluator.';
+$string['privacy:metadata:aiassessment_attempts:improvements'] = 'The areas for improvement identified by the AI evaluator.';
+$string['privacy:metadata:aiassessment_attempts:timecompleted'] = 'The timestamp when the attempt was completed and graded.';
+
+// Cache, Reset & Hardening Strings.
+$string['cachedef_document_text'] = 'Cached extracted text from reference documents';
+$string['error_invalid_grade_range'] = 'The grade must be between 0 and {$a}.';
+$string['error_min_turns_exceeds_max'] = 'Minimum turns cannot exceed maximum turns ({$a}).';
+$string['fixed_turns_closing'] = 'Thank you for your responses. The dialogue is now complete and your assessment is being evaluated.';
+$string['grading_failed_notice'] = 'Automatic AI evaluation encountered a temporary error. Your conversation has been saved safely. Please retry grading or contact your instructor.';
+$string['retry_grading_btn'] = 'Retry Evaluation';
+$string['teacher_preview_notice'] = 'You are viewing this activity as an instructor. Use the Student Attempts & Grading Overview tab to review student submissions.';
+$string['role_examiner'] = 'AI Examiner';
+$string['role_student'] = 'You';
+$string['reset_attempts'] = 'Delete all AI assessment attempts and dialogue transcripts';
+$string['reset_attempts_removed'] = 'All AI assessment attempts and transcripts removed';
+$string['default_examiner_persona'] = 'You are an academic examiner conducting an oral exam (viva voce). Your tone is encouraging yet rigorous. Ask probing questions one at a time. Challenge assumptions politely and verify depth of understanding.';
+$string['default_rubric'] = "1. Conceptual Understanding (40%): Demonstrates accurate knowledge of core concepts.\n2. Critical Thinking & Reasoning (30%): Analyzes problems logically and justifies assertions.\n3. Application & Synthesis (30%): Relates principles to real-world scenarios or concrete examples.";
+$string['back_to_attempts'] = 'Back to Attempts List';
+$string['no_attempts_yet'] = 'No student attempts recorded yet.';
+$string['unknown_user'] = 'Unknown user';
+$string['in_progress_label'] = 'In progress';
+$string['grade_overridden_tooltip'] = 'Grade overridden by instructor';
+$string['ending_help_fixed'] = 'Oral exam finishes automatically after {$a} responses.';
+$string['ending_help_student'] = 'Provide at least {$a} responses to enable the submission button.';
+$string['ending_help_ai'] = 'The AI examiner will conclude the assessment once your understanding is sufficiently demonstrated.';
+$string['format_label'] = 'Assessment Format';
+$string['format_value'] = 'Interactive AI Oral Dialogue';
+$string['max_turns_label'] = 'Maximum Turns';
+$string['min_turns_label'] = 'Minimum Required';
+$string['attempts_allowed_label'] = 'Attempts Allowed';
+$string['max_grade_label'] = 'Max Grade';
+$string['points_unit'] = 'points';
+$string['exchanges_unit'] = 'exchanges';
+$string['responses_unit'] = 'responses before submitting';
+$string['reference_doc_active'] = 'Reference Document Active';
+$string['continue_btn'] = 'Continue';
+$string['completed_on'] = 'Completed on {$a}';
+$string['out_of_points'] = 'out of {$a->max} points ({$a->percent}%)';
+$string['messages_count'] = '{$a} messages';
+$string['print_save_pdf'] = 'Print / Save as PDF';
+$string['report_title_suffix'] = 'Assessment Report';
+$string['score_percentage_label'] = 'Score Percentage';
+$string['grade_moderated_note'] = '* Grade moderated and adjusted by instructor';
+$string['overall_feedback_title'] = 'Overall Assessment Feedback';
+$string['full_transcript_title'] = 'Full Dialogue Transcript';
+$string['cancel'] = 'Cancel';
+$string['submit_btn_confirm'] = 'Submit';
+
+// Pro Edition Upgrade Notice (Admin Settings Only).
+$string['pro_upgrade_heading'] = 'Explore AI Assessment Pro / Enterprise';
+$string['pro_upgrade_desc'] = '<div class="card border-primary-subtle bg-light mt-2 mb-3"><div class="card-body"><h5 class="card-title text-primary mb-2">Upgrade to AI Assessment Pro</h5><p class="card-text mb-2">Unlock advanced institutional assessment capabilities with a seamless in-place upgrade that preserves all existing activities, attempts, and grades:</p><ul class="mb-3"><li><strong>Voice Oral Exams:</strong> Student Speech-to-Text (STT) &amp; Examiner Text-to-Speech (TTS) narration</li><li><strong>Real-Time Token Streaming:</strong> Word-by-word Server-Sent Events (SSE) dialogue delivery</li><li><strong>Academic Integrity Shield:</strong> Tab-switch &amp; clipboard paste telemetry with automated flagging</li><li><strong>OSCE Clinical Patient Simulation:</strong> Dedicated standardized patient roleplay mode</li><li><strong>Persona Presets &amp; Course Templates:</strong> Built-in pedagogical templates &amp; department library</li><li><strong>Cohort Analytics &amp; Competency Mapping:</strong> Criteria mastery dashboards &amp; Moodle competency auto-rating</li><li><strong>Timed Exam Windows &amp; CSV Export:</strong> Scheduled auto-close tasks, attempt management &amp; CSV reports</li></ul><a href="https://smartlearn.education" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Learn More About Pro Edition</a></div></div>';

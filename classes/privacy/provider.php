@@ -31,7 +31,10 @@ use core_privacy\local\request\transform;
  * @copyright   2025 Mohammad Nabil <mohammad@smartlearn.education>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class provider implements \core_privacy\local\metadata\provider, \core_privacy\local\request\core_userlist_provider, \core_privacy\local\request\plugin\provider {
+class provider implements
+    \core_privacy\local\metadata\provider,
+    \core_privacy\local\request\core_userlist_provider,
+    \core_privacy\local\request\plugin\provider {
     /**
      * Returns metadata about user data stored by this plugin.
      *
@@ -45,6 +48,11 @@ class provider implements \core_privacy\local\metadata\provider, \core_privacy\l
             'final_grade'      => 'privacy:metadata:aiassessment_attempts:final_grade',
             'feedback_summary' => 'privacy:metadata:aiassessment_attempts:feedback_summary',
             'rubric_breakdown' => 'privacy:metadata:aiassessment_attempts:rubric_breakdown',
+            'strengths'        => 'privacy:metadata:aiassessment_attempts:strengths',
+            'improvements'     => 'privacy:metadata:aiassessment_attempts:improvements',
+            'teacher_id'       => 'privacy:metadata:aiassessment_attempts:teacher_id',
+            'teacher_feedback' => 'privacy:metadata:aiassessment_attempts:teacher_feedback',
+            'timecompleted'    => 'privacy:metadata:aiassessment_attempts:timecompleted',
         ], 'privacy:metadata:aiassessment_attempts');
 
         $collection->add_database_table('aiassessment_messages', [
@@ -78,12 +86,13 @@ class provider implements \core_privacy\local\metadata\provider, \core_privacy\l
                   JOIN {modules} m ON m.id = cm.module AND m.name = :modname
                   JOIN {aiassessment} a ON a.id = cm.instance
                   JOIN {aiassessment_attempts} att ON att.assessmentid = a.id
-                 WHERE att.userid = :userid";
+                 WHERE att.userid = :userid OR att.teacher_id = :teacherid";
 
         $contextlist->add_from_sql($sql, [
             'contextlevel' => CONTEXT_MODULE,
             'modname'      => 'aiassessment',
             'userid'       => $userid,
+            'teacherid'    => $userid,
         ]);
 
         return $contextlist;
@@ -108,6 +117,18 @@ class provider implements \core_privacy\local\metadata\provider, \core_privacy\l
                  WHERE cm.id = :cmid";
 
         $userlist->add_from_sql('userid', $sql, [
+            'modname' => 'aiassessment',
+            'cmid'    => $context->instanceid,
+        ]);
+
+        $teachersql = "SELECT att.teacher_id
+                         FROM {course_modules} cm
+                         JOIN {modules} m ON m.id = cm.module AND m.name = :modname
+                         JOIN {aiassessment} a ON a.id = cm.instance
+                         JOIN {aiassessment_attempts} att ON att.assessmentid = a.id
+                        WHERE cm.id = :cmid AND att.teacher_id IS NOT NULL";
+
+        $userlist->add_from_sql('teacher_id', $teachersql, [
             'modname' => 'aiassessment',
             'cmid'    => $context->instanceid,
         ]);
@@ -141,6 +162,24 @@ class provider implements \core_privacy\local\metadata\provider, \core_privacy\l
                  WHERE att.userid = :userid AND c.id $contextsql";
 
         $attempts = $DB->get_records_sql($sql, $contextparams);
+        if (empty($attempts)) {
+            return;
+        }
+
+        // Batch-fetch all messages for all exported attempts in a single query.
+        $attemptids = array_keys($attempts);
+        [$msgsql, $msgparams] = $DB->get_in_or_equal($attemptids, SQL_PARAMS_NAMED);
+        $allmessages = $DB->get_records_select(
+            'aiassessment_messages',
+            "attemptid $msgsql",
+            $msgparams,
+            'attemptid ASC, timecreated ASC'
+        );
+        $messagesbyattempt = [];
+        foreach ($allmessages as $m) {
+            $messagesbyattempt[$m->attemptid][] = $m;
+        }
+
         foreach ($attempts as $attempt) {
             $context = \context::instance_by_id($attempt->contextid);
             $subcontext = [
@@ -148,7 +187,7 @@ class provider implements \core_privacy\local\metadata\provider, \core_privacy\l
                 get_string('attempt_num', 'mod_aiassessment') . '_' . $attempt->attemptnumber,
             ];
 
-            $messages = $DB->get_records('aiassessment_messages', ['attemptid' => $attempt->id], 'timecreated ASC');
+            $messages = $messagesbyattempt[$attempt->id] ?? [];
             $exportedmessages = [];
             foreach ($messages as $m) {
                 $exportedmessages[] = [
@@ -166,8 +205,11 @@ class provider implements \core_privacy\local\metadata\provider, \core_privacy\l
                 'final_grade'      => $attempt->final_grade,
                 'feedback_summary' => $attempt->feedback_summary,
                 'rubric_breakdown' => $attempt->rubric_breakdown,
+                'strengths'        => $attempt->strengths,
+                'improvements'     => $attempt->improvements,
+                'teacher_feedback' => $attempt->teacher_feedback,
                 'timecreated'      => transform::datetime($attempt->timecreated),
-                'timecompleted'    => transform::datetime($attempt->timecompleted),
+                'timecompleted'    => !empty($attempt->timecompleted) ? transform::datetime($attempt->timecompleted) : '',
                 'messages'         => $exportedmessages,
             ];
 
@@ -235,6 +277,20 @@ class provider implements \core_privacy\local\metadata\provider, \core_privacy\l
             $DB->delete_records_select('aiassessment_messages', "attemptid $insql", $params);
             $DB->delete_records_select('aiassessment_attempts', "id $insql", $params);
         }
+
+        $DB->execute(
+            "UPDATE {aiassessment_attempts}
+                SET teacher_id = NULL
+              WHERE teacher_id = :teacherid
+                AND assessmentid IN (
+                    SELECT cm.instance
+                      FROM {course_modules} cm
+                      JOIN {modules} m ON m.id = cm.module AND m.name = :modname
+                      JOIN {context} c ON c.instanceid = cm.id AND c.contextlevel = :contextlevel
+                     WHERE c.id $contextsql
+                )",
+            array_merge($contextparams, ['teacherid' => $userid])
+        );
     }
 
     /**
@@ -272,5 +328,12 @@ class provider implements \core_privacy\local\metadata\provider, \core_privacy\l
             $DB->delete_records_select('aiassessment_messages', "attemptid $insql", $params);
             $DB->delete_records_select('aiassessment_attempts', "id $insql", $params);
         }
+
+        $DB->execute(
+            "UPDATE {aiassessment_attempts}
+                SET teacher_id = NULL
+              WHERE assessmentid = :assessmentid AND teacher_id $usersql",
+            $userparams
+        );
     }
 }

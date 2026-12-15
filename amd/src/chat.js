@@ -21,7 +21,7 @@
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-define(['jquery', 'core/ajax', 'core/notification'], function($, Ajax, Notification) {
+define(['jquery', 'core/ajax', 'core/notification', 'core/str'], function($, Ajax, Notification, Str) {
     'use strict';
 
     var Chat = {
@@ -32,6 +32,8 @@ define(['jquery', 'core/ajax', 'core/notification'], function($, Ajax, Notificat
         turnsCount: 0,
         endingMode: 'student_submit',
         isSubmitting: false,
+        roleAssistant: 'AI Examiner',
+        roleUser: 'You',
 
         /**
          * Initialize the chat assessment interface.
@@ -45,6 +47,8 @@ define(['jquery', 'core/ajax', 'core/notification'], function($, Ajax, Notificat
             this.maxTurns = parseInt(config.maxTurns, 10) || 8;
             this.turnsCount = parseInt(config.turnsCount, 10) || 0;
             this.endingMode = config.endingMode || 'student_submit';
+            this.roleAssistant = config.roleAssistant || 'AI Examiner';
+            this.roleUser = config.roleUser || 'You';
 
             this.bindEvents();
             this.scrollToBottom();
@@ -79,10 +83,23 @@ define(['jquery', 'core/ajax', 'core/notification'], function($, Ajax, Notificat
 
             $submitBtn.on('click', function(e) {
                 e.preventDefault();
-                var msg = $submitBtn.data('confirm') || 'Are you sure you want to finish and submit for grading?';
-                if (confirm(msg)) {
-                    self.submitAssessment();
+                if ($submitBtn.prop('disabled') || (self.endingMode === 'student_submit' && self.turnsCount < self.minTurns)) {
+                    return false;
                 }
+                var msg = $submitBtn.data('confirm') || 'Are you sure you want to finish and submit for grading?';
+                Str.get_strings([
+                    {key: 'submit_confirm_title', component: 'mod_aiassessment'},
+                    {key: 'submit_btn_confirm', component: 'mod_aiassessment'},
+                    {key: 'cancel', component: 'mod_aiassessment'}
+                ]).done(function(strs) {
+                    Notification.confirm(strs[0], msg, strs[1], strs[2], function() {
+                        self.submitAssessment();
+                    });
+                }).fail(function() {
+                    Notification.confirm('Submit Assessment?', msg, 'Submit', 'Cancel', function() {
+                        self.submitAssessment();
+                    });
+                });
             });
         },
 
@@ -194,7 +211,7 @@ define(['jquery', 'core/ajax', 'core/notification'], function($, Ajax, Notificat
             var $messagesList = $('#ai-chat-messages');
             var isUser = (role === 'user');
             var bubbleClass = isUser ? 'ai-bubble-user' : 'ai-bubble-assistant';
-            var senderName = isUser ? 'You' : 'AI Examiner';
+            var senderName = this.escapeHtml(isUser ? this.roleUser : this.roleAssistant);
             var avatarIcon = isUser ? 'fa-user' : 'fa-robot';
             var formattedContent = isUser ? this.escapeHtml(text) : this.formatMarkdown(text);
 
@@ -225,7 +242,7 @@ define(['jquery', 'core/ajax', 'core/notification'], function($, Ajax, Notificat
             $turnBadge.text('Turn ' + this.turnsCount + ' / ' + this.maxTurns);
 
             if (canSubmit === true || (this.endingMode === 'student_submit' && this.turnsCount >= this.minTurns)) {
-                $submitBtn.prop('disabled', false).removeClass('btn-secondary').addClass('btn-success animate__animated animate__pulse');
+                $submitBtn.prop('disabled', false).removeClass('btn-secondary').addClass('btn-success');
             } else if (this.endingMode === 'student_submit') {
                 $submitBtn.prop('disabled', true);
             }
@@ -275,6 +292,7 @@ define(['jquery', 'core/ajax', 'core/notification'], function($, Ajax, Notificat
          * @param {Object} evalData Evaluation result payload.
          */
         showEvaluationResults: function(evalData) {
+            var self = this;
             $('#ai-chat-container').addClass('d-none');
             $('#ai-results-container').removeClass('d-none');
 
@@ -286,13 +304,14 @@ define(['jquery', 'core/ajax', 'core/notification'], function($, Ajax, Notificat
 
             if (evalData.criteria && evalData.criteria.length) {
                 evalData.criteria.forEach(function(c) {
+                    var critScore = parseInt(c.score, 10) || 0;
                     var critHtml = '<div class="card mb-2 border-0 bg-light shadow-sm">' +
                         '<div class="card-body p-3">' +
                         '<div class="d-flex justify-content-between align-items-center mb-1">' +
-                        '<h6 class="mb-0 fw-bold">' + c.name + '</h6>' +
-                        '<span class="badge bg-primary rounded-pill">' + c.score + '%</span>' +
+                        '<h6 class="mb-0 fw-bold">' + self.escapeHtml(c.name || '') + '</h6>' +
+                        '<span class="badge bg-primary rounded-pill">' + critScore + '%</span>' +
                         '</div>' +
-                        '<p class="small text-muted mb-0">' + (c.feedback || '') + '</p>' +
+                        '<p class="small text-muted mb-0">' + self.escapeHtml(c.feedback || '') + '</p>' +
                         '</div></div>';
                     $criteriaList.append(critHtml);
                 });
@@ -302,7 +321,10 @@ define(['jquery', 'core/ajax', 'core/notification'], function($, Ajax, Notificat
             $strengthsList.empty();
             if (evalData.strengths && evalData.strengths.length) {
                 evalData.strengths.forEach(function(s) {
-                    $strengthsList.append('<li class="list-group-item border-0 ps-0 text-success"><i class="fa fa-check-circle me-2"></i>' + s + '</li>');
+                    $strengthsList.append(
+                        '<li class="list-group-item border-0 ps-0 text-success">' +
+                        '<i class="fa fa-check-circle me-2"></i>' + self.escapeHtml(s) + '</li>'
+                    );
                 });
             }
 
@@ -310,7 +332,10 @@ define(['jquery', 'core/ajax', 'core/notification'], function($, Ajax, Notificat
             $improvementsList.empty();
             if (evalData.improvements && evalData.improvements.length) {
                 evalData.improvements.forEach(function(imp) {
-                    $improvementsList.append('<li class="list-group-item border-0 ps-0 text-warning"><i class="fa fa-arrow-circle-up me-2"></i>' + imp + '</li>');
+                    $improvementsList.append(
+                        '<li class="list-group-item border-0 ps-0 text-warning">' +
+                        '<i class="fa fa-arrow-circle-up me-2"></i>' + self.escapeHtml(imp) + '</li>'
+                    );
                 });
             }
         },
@@ -343,11 +368,11 @@ define(['jquery', 'core/ajax', 'core/notification'], function($, Ajax, Notificat
             escaped = escaped.replace(/`([^`]+)`/g, '<code class="px-1 bg-light rounded text-danger">$1</code>');
             // Bold.
             escaped = escaped.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-            // Italic.
-            escaped = escaped.replace(/\*(.*?)\*/g, '<em>$1</em>');
+            // Italic (avoid matching math expressions like 2 * 3 * 4).
+            escaped = escaped.replace(/(^|[^\w*])\*([^*\n]+)\*(?=[^\w*]|$)/g, '$1<em>$2</em>');
             // Bullet points.
             escaped = escaped.replace(/^\s*-\s+(.*)$/gm, '<li>$1</li>');
-            escaped = escaped.replace(/(<li>.*<\/li>)/s, '<ul class="mb-2 ps-3">$1</ul>');
+            escaped = escaped.replace(/((?:<li>.*?<\/li>\n?)+)/g, '<ul class="mb-2 ps-3">$1</ul>');
             // Line breaks.
             escaped = escaped.replace(/\n/g, '<br>');
 

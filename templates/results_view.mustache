@@ -18,6 +18,27 @@
     @template mod_aiassessment/results_view
 
     Full evaluation report view for student attempt.
+
+    Example context (json):
+    {
+        "assessmentname": "Database Design Viva",
+        "attemptnumber": 1,
+        "completed_date": "10 Sep 2026",
+        "raw_grade": 85,
+        "final_grade": 85,
+        "maxgrade": 100,
+        "is_passed": true,
+        "teacher_override": false,
+        "feedback_summary": "Strong conceptual mastery.",
+        "criteria": [],
+        "strengths": [],
+        "improvements": [],
+        "messages": [],
+        "message_count": 6,
+        "can_retake": false,
+        "retakeurl": "#",
+        "exporturl": "#"
+    }
 }}
 <div class="ai-assessment-results container-fluid p-0">
     <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
@@ -27,7 +48,7 @@
                 <div class="text-muted small">
                     <span>{{#str}} attempt_num, mod_aiassessment {{/str}}: <strong>#{{attemptnumber}}</strong></span>
                     <span class="mx-2">•</span>
-                    <span>Completed on {{completed_date}}</span>
+                    <span>{{#str}} completed_on, mod_aiassessment, {{completed_date}} {{/str}}</span>
                 </div>
             </div>
             <div class="d-flex align-items-center mt-2 mt-md-0">
@@ -49,7 +70,7 @@
             <div class="row align-items-center bg-light rounded-4 p-4 mb-4">
                 <div class="col-md-4 text-center border-end-md">
                     <div class="display-4 fw-bold text-primary mb-0">{{final_grade}}</div>
-                    <div class="text-muted small">out of {{maxgrade}} points ({{raw_grade}}%)</div>
+                    <div class="text-muted small">{{#str}} out_of_points, mod_aiassessment, {"max": {{maxgrade}}, "percent": {{raw_grade}}} {{/str}}</div>
                 </div>
                 <div class="col-md-8 ps-md-4 mt-3 mt-md-0">
                     {{#teacher_override}}
@@ -58,7 +79,7 @@
                         </div>
                     {{/teacher_override}}
                     <h6 class="fw-bold mb-1"><i class="fa fa-commenting-o me-2"></i>{{#str}} feedback_summary_title, mod_aiassessment {{/str}}</h6>
-                    <p class="text-muted mb-0 small">{{feedback_summary}}</p>
+                    <div class="text-muted mb-0 small">{{{feedback_summary}}}</div>
                     {{#teacher_feedback}}
                         <div class="mt-2 pt-2 border-top">
                             <strong class="small text-dark">{{#str}} teacher_feedback_title, mod_aiassessment {{/str}}:</strong>
@@ -110,14 +131,14 @@
                     <div class="accordion-item border-0 bg-light rounded-3">
                         <h2 class="accordion-header" id="headingTranscript">
                             <button class="accordion-button collapsed bg-light rounded-3 fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTranscript" aria-expanded="false" aria-controls="collapseTranscript">
-                                <i class="fa fa-comments-o me-2 text-primary"></i>{{#str}} transcript_title, mod_aiassessment {{/str}} ({{message_count}} messages)
+                                <i class="fa fa-comments-o me-2 text-primary"></i>{{#str}} transcript_title, mod_aiassessment {{/str}} ({{#str}} messages_count, mod_aiassessment, {{message_count}} {{/str}})
                             </button>
                         </h2>
                         <div id="collapseTranscript" class="accordion-collapse collapse p-3" aria-labelledby="headingTranscript" data-bs-parent="#transcriptAccordion">
                             {{#messages}}
                                 <div class="ai-message-row {{#is_user}}justify-content-end{{/is_user}}{{^is_user}}justify-content-start{{/is_user}} d-flex mb-2">
                                     <div class="ai-bubble {{#is_user}}ai-bubble-user{{/is_user}}{{^is_user}}ai-bubble-assistant{{/is_user}} p-2 px-3 shadow-xs rounded-4 small">
-                                        <strong>{{#is_user}}You{{/is_user}}{{^is_user}}AI Examiner{{/is_user}}:</strong>
+                                        <strong>{{#is_user}}{{#str}} role_student, mod_aiassessment {{/str}}{{/is_user}}{{^is_user}}{{#str}} role_examiner, mod_aiassessment {{/str}}{{/is_user}}:</strong>
                                         <div>{{{content}}}</div>
                                     </div>
                                 </div>

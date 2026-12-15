@@ -47,7 +47,7 @@ function aiassessment_supports(string $feature) {
         case FEATURE_COMPLETION_HAS_RULES:
             return false;
         case FEATURE_GROUPS:
-            return false;
+            return true;
         case FEATURE_GROUPINGS:
             return true;
         case FEATURE_MOD_PURPOSE:
@@ -189,6 +189,67 @@ function aiassessment_delete_instance(int $id): bool {
 }
 
 /**
+ * Adds module-specific reset options to the course reset form.
+ *
+ * @param MoodleQuickForm $mform Course reset form
+ */
+function aiassessment_reset_course_form_definition(MoodleQuickForm $mform): void {
+    $mform->addElement('header', 'aiassessmentheader', get_string('modulenameplural', 'mod_aiassessment'));
+    $mform->addElement('advcheckbox', 'reset_aiassessment_attempts', get_string('reset_attempts', 'mod_aiassessment'));
+}
+
+/**
+ * Default values for course reset form.
+ *
+ * @param stdClass $course Course object
+ * @return array
+ */
+function aiassessment_reset_course_form_defaults(stdClass $course): array {
+    return ['reset_aiassessment_attempts' => 1];
+}
+
+/**
+ * Resets user data for all aiassessment instances in a course.
+ *
+ * @param stdClass $data Reset form submission data
+ * @return array Status array of reset actions
+ */
+function aiassessment_reset_userdata(stdClass $data): array {
+    global $DB;
+
+    $status = [];
+    if (empty($data->reset_aiassessment_attempts)) {
+        return $status;
+    }
+
+    $assessments = $DB->get_records('aiassessment', ['course' => $data->courseid]);
+    if (!empty($assessments)) {
+        $assessmentids = array_keys($assessments);
+        [$asql, $aparams] = $DB->get_in_or_equal($assessmentids, SQL_PARAMS_NAMED);
+
+        $attempts = $DB->get_records_select('aiassessment_attempts', "assessmentid $asql", $aparams, '', 'id');
+        if (!empty($attempts)) {
+            $attemptids = array_keys($attempts);
+            [$msql, $mparams] = $DB->get_in_or_equal($attemptids, SQL_PARAMS_NAMED);
+            $DB->delete_records_select('aiassessment_messages', "attemptid $msql", $mparams);
+            $DB->delete_records_select('aiassessment_attempts', "id $msql", $mparams);
+        }
+
+        foreach ($assessments as $assessment) {
+            aiassessment_grade_item_update($assessment, 'reset');
+        }
+    }
+
+    $status[] = [
+        'component' => get_string('modulenameplural', 'mod_aiassessment'),
+        'item'      => get_string('reset_attempts_removed', 'mod_aiassessment'),
+        'error'     => false,
+    ];
+
+    return $status;
+}
+
+/**
  * Create or update the grade item for this activity.
  *
  * @param stdClass $assessment Activity record
@@ -269,30 +330,42 @@ function aiassessment_update_grades(stdClass $assessment, int $userid = 0, bool 
         return;
     }
 
-    $grades = [];
+    $params = [
+        'assessmentid' => $assessment->id,
+        'status'       => 'graded',
+    ];
     if ($userid) {
-        $userids = [$userid];
-    } else {
-        $userids = $DB->get_fieldset_select(
-            'aiassessment_attempts',
-            'DISTINCT userid',
-            'assessmentid = :assessmentid AND status = :status',
-            ['assessmentid' => $assessment->id, 'status' => 'graded']
-        );
+        $params['userid'] = $userid;
     }
 
-    foreach ($userids as $uid) {
-        $grade = aiassessment_calculate_final_grade($assessment, $uid);
-        if ($grade !== null) {
-            $grades[$uid] = (object)[
-                'userid' => $uid,
-                'rawgrade' => $grade,
-            ];
-        } else if ($nullifnone) {
-            $grades[$uid] = (object)[
-                'userid' => $uid,
+    $allattempts = $DB->get_records('aiassessment_attempts', $params, 'userid ASC, attemptnumber ASC');
+    $attemptsbyuser = [];
+    foreach ($allattempts as $attempt) {
+        $attemptsbyuser[$attempt->userid][] = $attempt;
+    }
+
+    $grades = [];
+    if ($userid && empty($attemptsbyuser)) {
+        if ($nullifnone) {
+            $grades[$userid] = (object)[
+                'userid'   => $userid,
                 'rawgrade' => null,
             ];
+        }
+    } else {
+        foreach ($attemptsbyuser as $uid => $userattempts) {
+            $grade = aiassessment_compute_grade_from_attempts($assessment, $userattempts);
+            if ($grade !== null) {
+                $grades[$uid] = (object)[
+                    'userid'   => $uid,
+                    'rawgrade' => $grade,
+                ];
+            } else if ($nullifnone) {
+                $grades[$uid] = (object)[
+                    'userid'   => $uid,
+                    'rawgrade' => null,
+                ];
+            }
         }
     }
 
@@ -300,21 +373,13 @@ function aiassessment_update_grades(stdClass $assessment, int $userid = 0, bool 
 }
 
 /**
- * Computes a student's final grade according to the activity grading method.
+ * Computes a student's final grade from a pre-fetched list of graded attempts.
  *
  * @param stdClass $assessment Activity record
- * @param int $userid User ID
+ * @param array $attempts Array of graded attempt records ordered by attemptnumber ASC
  * @return float|null The computed grade or null if no graded attempts
  */
-function aiassessment_calculate_final_grade(stdClass $assessment, int $userid): ?float {
-    global $DB;
-
-    $attempts = $DB->get_records('aiassessment_attempts', [
-        'assessmentid' => $assessment->id,
-        'userid' => $userid,
-        'status' => 'graded',
-    ], 'attemptnumber ASC');
-
+function aiassessment_compute_grade_from_attempts(stdClass $assessment, array $attempts): ?float {
     if (empty($attempts)) {
         return null;
     }
@@ -340,6 +405,25 @@ function aiassessment_calculate_final_grade(stdClass $assessment, int $userid): 
         default:
             return max($grades);
     }
+}
+
+/**
+ * Computes a student's final grade according to the activity grading method.
+ *
+ * @param stdClass $assessment Activity record
+ * @param int $userid User ID
+ * @return float|null The computed grade or null if no graded attempts
+ */
+function aiassessment_calculate_final_grade(stdClass $assessment, int $userid): ?float {
+    global $DB;
+
+    $attempts = $DB->get_records('aiassessment_attempts', [
+        'assessmentid' => $assessment->id,
+        'userid'       => $userid,
+        'status'       => 'graded',
+    ], 'attemptnumber ASC');
+
+    return aiassessment_compute_grade_from_attempts($assessment, $attempts);
 }
 
 /**

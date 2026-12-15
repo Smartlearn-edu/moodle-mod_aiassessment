@@ -18,6 +18,22 @@
     @template mod_aiassessment/chat_view
 
     Interactive student AI oral examination dialogue interface.
+
+    Example context (json):
+    {
+        "assessmentname": "Database Design Viva",
+        "attemptnumber": 1,
+        "unlimitedattempts": false,
+        "maxattempts": 2,
+        "hasdoc": true,
+        "turns_count": 2,
+        "max_turns": 8,
+        "can_submit": false,
+        "messages": [],
+        "ending_help_text": "Provide at least 3 responses.",
+        "maxgrade": 100,
+        "refreshurl": "#"
+    }
 }}
 <div class="ai-assessment-wrapper container-fluid p-0">
     <div id="ai-chat-container" class="card border-0 shadow-sm rounded-4 overflow-hidden">
@@ -37,7 +53,7 @@
                             {{#str}} attempt_number_badge, mod_aiassessment, {"current": {{attemptnumber}}, "max": {{maxattempts}}} {{/str}}
                         {{/unlimitedattempts}}
                         {{#hasdoc}}
-                            <span class="badge bg-light text-secondary ms-2"><i class="fa fa-file-text-o me-1"></i>Reference Document Active</span>
+                            <span class="badge bg-light text-secondary ms-2"><i class="fa fa-file-text-o me-1"></i>{{#str}} reference_doc_active, mod_aiassessment {{/str}}</span>
                         {{/hasdoc}}
                     </small>
                 </div>
@@ -61,7 +77,7 @@
                     <div class="ai-bubble {{#is_user}}ai-bubble-user{{/is_user}}{{^is_user}}ai-bubble-assistant{{/is_user}} p-3 shadow-sm rounded-4">
                         <div class="ai-bubble-header d-flex align-items-center mb-1 small text-muted">
                             <i class="fa {{#is_user}}fa-user{{/is_user}}{{^is_user}}fa-robot{{/is_user}} me-1"></i>
-                            <strong>{{#is_user}}You{{/is_user}}{{^is_user}}AI Examiner{{/is_user}}</strong>
+                            <strong>{{#is_user}}{{#str}} role_student, mod_aiassessment {{/str}}{{/is_user}}{{^is_user}}{{#str}} role_examiner, mod_aiassessment {{/str}}{{/is_user}}</strong>
                             <span class="ms-auto ps-2">{{formatted_time}}</span>
                         </div>
                         <div class="ai-bubble-body">{{{content}}}</div>
@@ -138,7 +154,7 @@
 
             <div class="text-center mt-3 pt-3 border-top">
                 <a href="{{refreshurl}}" class="btn btn-primary px-4 rounded-pill">
-                    <i class="fa fa-refresh me-1"></i>Continue
+                    <i class="fa fa-refresh me-1"></i>{{#str}} continue_btn, mod_aiassessment {{/str}}
                 </a>
             </div>
         </div>

@@ -70,13 +70,26 @@ class override_grade extends external_api {
         require_capability('mod/aiassessment:grade', $context);
 
         $assessment = $DB->get_record('aiassessment', ['id' => $cm->instance], '*', MUST_EXIST);
-        $attempt = $DB->get_record('aiassessment_attempts', ['id' => $params['attemptid']], '*', MUST_EXIST);
+        $attempt = $DB->get_record('aiassessment_attempts', [
+            'id'           => $params['attemptid'],
+            'assessmentid' => $assessment->id,
+        ], '*', MUST_EXIST);
+
+        if ($params['grade'] < 0 || ($assessment->grade > 0 && $params['grade'] > (float)$assessment->grade)) {
+            throw new \invalid_parameter_exception(
+                get_string('error_invalid_grade_range', 'mod_aiassessment', $assessment->grade)
+            );
+        }
 
         $attempt->final_grade      = round($params['grade'], 2);
         $attempt->teacher_override = 1;
         $attempt->teacher_feedback = trim($params['feedback']);
         $attempt->teacher_id       = $USER->id;
         $attempt->timemodified     = time();
+        if ($attempt->status !== 'graded') {
+            $attempt->status = 'graded';
+            $attempt->timecompleted = $attempt->timecompleted ?: time();
+        }
 
         $DB->update_record('aiassessment_attempts', $attempt);
 

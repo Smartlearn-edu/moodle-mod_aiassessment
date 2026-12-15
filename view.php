@@ -67,6 +67,25 @@ if ($action === 'start' && confirm_sesskey()) {
     }
 }
 
+// Handle retry evaluation action for grading_failed attempts.
+if ($action === 'retrygrade' && confirm_sesskey()) {
+    require_capability('mod/aiassessment:submit', $context);
+    $failed = $DB->get_record('aiassessment_attempts', [
+        'id'           => $attemptid,
+        'assessmentid' => $assessment->id,
+        'userid'       => $USER->id,
+        'status'       => 'grading_failed',
+    ]);
+    if ($failed) {
+        try {
+            \mod_aiassessment\assessment_manager::evaluate_and_grade_attempt($assessment, $failed, $context->id);
+            redirect(new moodle_url('/mod/aiassessment/view.php', ['id' => $cm->id]));
+        } catch (\moodle_exception $e) {
+            \core\notification::error($e->getMessage());
+        }
+    }
+}
+
 echo $OUTPUT->header();
 
 // Teacher navigation tabs if user is grader.
@@ -86,12 +105,15 @@ $attempts = $DB->get_records('aiassessment_attempts', [
 ], 'attemptnumber DESC');
 
 $activeattempt = null;
+$failedattempt = null;
 $latestgradedattempt = null;
 
 foreach ($attempts as $att) {
     if ($att->status === 'in_progress') {
         $activeattempt = $att;
         break;
+    } else if ($att->status === 'grading_failed' && !$failedattempt) {
+        $failedattempt = $att;
     } else if ($att->status === 'graded' && !$latestgradedattempt) {
         $latestgradedattempt = $att;
     }
@@ -114,11 +136,11 @@ if ($activeattempt) {
 
     $endinghelp = '';
     if ($assessment->ending_mode === 'fixed_turns') {
-        $endinghelp = 'Oral exam finishes automatically after ' . $assessment->max_turns . ' responses.';
+        $endinghelp = get_string('ending_help_fixed', 'mod_aiassessment', $assessment->max_turns);
     } else if ($assessment->ending_mode === 'student_submit') {
-        $endinghelp = 'Provide at least ' . $assessment->min_turns . ' responses to enable the submission button.';
+        $endinghelp = get_string('ending_help_student', 'mod_aiassessment', $assessment->min_turns);
     } else {
-        $endinghelp = 'The AI examiner will conclude the assessment once your understanding is sufficiently demonstrated.';
+        $endinghelp = get_string('ending_help_ai', 'mod_aiassessment');
     }
 
     $cansubmit = false;
@@ -145,13 +167,28 @@ if ($activeattempt) {
 
     // Initialize AMD chat module.
     $PAGE->requires->js_call_amd('mod_aiassessment/chat', 'init', [[
-        'cmid'       => $cm->id,
-        'attemptid'  => $activeattempt->id,
-        'minTurns'   => (int)$assessment->min_turns,
-        'maxTurns'   => (int)$assessment->max_turns,
-        'turnsCount' => (int)$activeattempt->turns_count,
-        'endingMode' => $assessment->ending_mode,
+        'cmid'          => $cm->id,
+        'attemptid'     => $activeattempt->id,
+        'minTurns'      => (int)$assessment->min_turns,
+        'maxTurns'      => (int)$assessment->max_turns,
+        'turnsCount'    => (int)$activeattempt->turns_count,
+        'endingMode'    => $assessment->ending_mode,
+        'roleAssistant' => get_string('role_examiner', 'mod_aiassessment'),
+        'roleUser'      => get_string('role_student', 'mod_aiassessment'),
     ]]);
+} else if ($failedattempt) {
+    $retryurl = new moodle_url('/mod/aiassessment/view.php', [
+        'id'        => $cm->id,
+        'action'    => 'retrygrade',
+        'attemptid' => $failedattempt->id,
+        'sesskey'   => sesskey(),
+    ]);
+    echo '<div class="alert alert-warning text-center rounded-4 py-4 px-4 shadow-sm">';
+    echo '<p class="mb-3"><i class="fa fa-exclamation-triangle me-2"></i>' .
+        get_string('grading_failed_notice', 'mod_aiassessment') . '</p>';
+    echo '<a href="' . $retryurl->out() . '" class="btn btn-primary rounded-pill px-4">' .
+        '<i class="fa fa-refresh me-2"></i>' . get_string('retry_grading_btn', 'mod_aiassessment') . '</a>';
+    echo '</div>';
 } else if ($latestgradedattempt) {
     // 2. Render completed attempt results view.
     $criteria = !empty($latestgradedattempt->rubric_breakdown) ? json_decode($latestgradedattempt->rubric_breakdown, true) : [];
@@ -224,13 +261,14 @@ if ($activeattempt) {
     echo '<div class="p-3 bg-light rounded-3">';
     echo '<h6 class="fw-bold mb-2"><i class="fa fa-info-circle text-primary me-2"></i>' . get_string('instructions_title', 'mod_aiassessment') . '</h6>';
     echo '<ul class="list-unstyled mb-0 small text-muted">';
-    echo '<li class="mb-1">• <strong>Assessment Format:</strong> Interactive AI Oral Dialogue</li>';
-    echo '<li class="mb-1">• <strong>Maximum Turns:</strong> ' . $assessment->max_turns . ' exchanges</li>';
+    echo '<li class="mb-1">• <strong>' . get_string('format_label', 'mod_aiassessment') . ':</strong> ' . get_string('format_value', 'mod_aiassessment') . '</li>';
+    echo '<li class="mb-1">• <strong>' . get_string('max_turns_label', 'mod_aiassessment') . ':</strong> ' . $assessment->max_turns . ' ' . get_string('exchanges_unit', 'mod_aiassessment') . '</li>';
     if ($assessment->ending_mode === 'student_submit') {
-        echo '<li class="mb-1">• <strong>Minimum Required:</strong> ' . $assessment->min_turns . ' responses before submitting</li>';
+        echo '<li class="mb-1">• <strong>' . get_string('min_turns_label', 'mod_aiassessment') . ':</strong> ' . $assessment->min_turns . ' ' . get_string('responses_unit', 'mod_aiassessment') . '</li>';
     }
-    echo '<li class="mb-1">• <strong>Attempts Allowed:</strong> ' . ($assessment->maxattempts == 0 ? 'Unlimited' : $assessment->maxattempts) . '</li>';
-    echo '<li class="mb-1">• <strong>Max Grade:</strong> ' . $assessment->grade . ' points</li>';
+    echo '<li class="mb-1">• <strong>' . get_string('attempts_allowed_label', 'mod_aiassessment') . ':</strong> ' .
+        ($assessment->maxattempts == 0 ? get_string('unlimited', 'mod_aiassessment') : $assessment->maxattempts) . '</li>';
+    echo '<li class="mb-1">• <strong>' . get_string('max_grade_label', 'mod_aiassessment') . ':</strong> ' . $assessment->grade . ' ' . get_string('points_unit', 'mod_aiassessment') . '</li>';
     echo '</ul>';
     echo '</div>';
     echo '</div>';
@@ -249,11 +287,17 @@ if ($activeattempt) {
         'sesskey' => sesskey(),
     ]);
 
-    echo '<div class="text-center mt-3">';
-    echo '<a href="' . $starturl->out() . '" class="btn btn-primary btn-lg rounded-pill px-5 shadow-sm">';
-    echo '<i class="fa fa-comments me-2"></i>' . get_string('start_assessment', 'mod_aiassessment');
-    echo '</a>';
-    echo '</div>';
+    if (!has_capability('mod/aiassessment:submit', $context)) {
+        echo '<div class="alert alert-info text-center rounded-4 py-3 px-4 shadow-sm">';
+        echo '<i class="fa fa-info-circle me-2"></i>' . get_string('teacher_preview_notice', 'mod_aiassessment');
+        echo '</div>';
+    } else {
+        echo '<div class="text-center mt-3">';
+        echo '<a href="' . $starturl->out() . '" class="btn btn-primary btn-lg rounded-pill px-5 shadow-sm">';
+        echo '<i class="fa fa-comments me-2"></i>' . get_string('start_assessment', 'mod_aiassessment');
+        echo '</a>';
+        echo '</div>';
+    }
 
     echo $OUTPUT->box_end();
 }

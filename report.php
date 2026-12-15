@@ -28,6 +28,8 @@ require_once(__DIR__ . '/lib.php');
 $id        = required_param('id', PARAM_INT); // Course Module ID.
 $attemptid = optional_param('attemptid', 0, PARAM_INT);
 $action    = optional_param('action', '', PARAM_ALPHA);
+$page      = optional_param('page', 0, PARAM_INT);
+$perpage   = 25;
 
 [$course, $cm] = get_course_and_cm_from_cmid($id, 'aiassessment');
 $assessment = $DB->get_record('aiassessment', ['id' => $cm->instance], '*', MUST_EXIST);
@@ -49,11 +51,24 @@ if ($action === 'saveoverride' && data_submitted() && confirm_sesskey()) {
 
     $attempt = $DB->get_record('aiassessment_attempts', ['id' => $targetattemptid, 'assessmentid' => $assessment->id], '*', MUST_EXIST);
 
+    if ($overridegrade < 0 || ($assessment->grade > 0 && $overridegrade > (float)$assessment->grade)) {
+        \core\notification::error(get_string('error_invalid_grade_range', 'mod_aiassessment', $assessment->grade));
+        redirect(new moodle_url('/mod/aiassessment/report.php', [
+            'id'        => $cm->id,
+            'attemptid' => $attempt->id,
+            'action'    => 'review',
+        ]));
+    }
+
     $attempt->final_grade      = round($overridegrade, 2);
     $attempt->teacher_override = 1;
     $attempt->teacher_feedback = trim($overridefeedback);
     $attempt->teacher_id       = $USER->id;
     $attempt->timemodified     = time();
+    if ($attempt->status !== 'graded') {
+        $attempt->status = 'graded';
+        $attempt->timecompleted = $attempt->timecompleted ?: time();
+    }
 
     $DB->update_record('aiassessment_attempts', $attempt);
     aiassessment_update_grades($assessment, $attempt->userid);
@@ -83,7 +98,7 @@ if ($attemptid && $action === 'review') {
 
     echo '<div class="mb-3">';
     echo '<a href="' . (new moodle_url('/mod/aiassessment/report.php', ['id' => $cm->id]))->out() . '" class="btn btn-outline-secondary btn-sm rounded-pill">';
-    echo '<i class="fa fa-arrow-left me-1"></i>Back to Attempts List</a>';
+    echo '<i class="fa fa-arrow-left me-1"></i>' . get_string('back_to_attempts', 'mod_aiassessment') . '</a>';
     echo '</div>';
 
     echo '<div class="card border-0 shadow-sm rounded-4 mb-4">';
@@ -108,7 +123,7 @@ if ($attemptid && $action === 'review') {
     echo '<div class="p-3 bg-light rounded-4 overflow-auto" style="max-height: 480px;">';
     foreach ($messages as $m) {
         $isuser = ($m->role === 'user');
-        $sender = $isuser ? fullname($student) : 'AI Examiner';
+        $sender = $isuser ? fullname($student) : get_string('role_examiner', 'mod_aiassessment');
         $bubble = $isuser ? 'bg-primary text-white ms-auto' : 'bg-white text-dark border';
         echo '<div class="mb-3 d-flex flex-column ' . ($isuser ? 'align-items-end' : 'align-items-start') . '">';
         echo '<small class="text-muted mb-1"><strong>' . s($sender) . '</strong> (' . userdate($m->timecreated, get_string('strftimetime24', 'langconfig')) . ')</small>';
@@ -156,20 +171,67 @@ if ($attemptid && $action === 'review') {
 
     echo '</div></div>';
 } else {
-    // Overview Table of All Attempts.
-    $attempts = $DB->get_records('aiassessment_attempts', ['assessmentid' => $assessment->id], 'timemodified DESC');
+    // Overview Table of All Attempts (paginated, group-filtered, SQL-aggregated, batch-fetched users).
+    $overviewurl = new moodle_url('/mod/aiassessment/report.php', ['id' => $cm->id]);
+    groups_print_activity_menu($cm, $overviewurl);
+    $currentgroup = groups_get_activity_group($cm, true);
 
-    $totalattempts = count($attempts);
-    $gradedattempts = 0;
-    $gradesum = 0;
+    $where = 'assessmentid = :assessmentid';
+    $baseparams = ['assessmentid' => $assessment->id];
+    $emptygroup = false;
 
-    foreach ($attempts as $a) {
-        if ($a->status === 'graded') {
-            $gradedattempts++;
-            $gradesum += (float)$a->final_grade;
+    if ($currentgroup > 0) {
+        $members = groups_get_members($currentgroup, 'u.id');
+        if (empty($members)) {
+            $emptygroup = true;
+        } else {
+            [$gsql, $gparams] = $DB->get_in_or_equal(array_keys($members), SQL_PARAMS_NAMED);
+            $where .= " AND userid $gsql";
+            $baseparams = array_merge($baseparams, $gparams);
         }
     }
-    $avggrade = $gradedattempts > 0 ? round($gradesum / $gradedattempts, 1) : 0;
+
+    if ($emptygroup) {
+        $totalattempts = 0;
+        $gradedattempts = 0;
+        $avggrade = 0;
+        $attempts = [];
+    } else {
+        $statsparams = array_merge($baseparams, [
+            'gradedstatus'  => 'graded',
+            'gradedstatus2' => 'graded',
+        ]);
+        $stats = $DB->get_record_sql(
+            "SELECT COUNT(id) AS totalattempts,
+                    COALESCE(SUM(CASE WHEN status = :gradedstatus THEN 1 ELSE 0 END), 0) AS gradedattempts,
+                    AVG(CASE WHEN status = :gradedstatus2 THEN final_grade ELSE NULL END) AS avggrade
+               FROM {aiassessment_attempts}
+              WHERE $where",
+            $statsparams
+        );
+
+        $totalattempts = $stats ? (int)$stats->totalattempts : 0;
+        $gradedattempts = $stats ? (int)$stats->gradedattempts : 0;
+        $avggrade = ($stats && $stats->avggrade !== null) ? round((float)$stats->avggrade, 1) : 0;
+
+        $attempts = $DB->get_records_select(
+            'aiassessment_attempts',
+            $where,
+            $baseparams,
+            'timemodified DESC',
+            '*',
+            $page * $perpage,
+            $perpage
+        );
+    }
+
+    $users = [];
+    if (!empty($attempts)) {
+        $userids = array_values(array_unique(array_map(fn($a) => (int)$a->userid, $attempts)));
+        [$usersql, $userparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
+        $userfields = \core_user\fields::for_name()->get_sql('', false, '', '', false)->selects;
+        $users = $DB->get_records_select('user', "id $usersql", $userparams, '', 'id, ' . $userfields);
+    }
 
     echo '<div class="row mb-4">';
     echo '<div class="col-md-4 mb-2"><div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center">';
@@ -202,14 +264,15 @@ if ($attemptid && $action === 'review') {
     echo '</tr></thead><tbody>';
 
     if (empty($attempts)) {
-        echo '<tr><td colspan="6" class="text-center py-4 text-muted">No student attempts recorded yet.</td></tr>';
+        echo '<tr><td colspan="6" class="text-center py-4 text-muted">' . get_string('no_attempts_yet', 'mod_aiassessment') . '</td></tr>';
     } else {
         foreach ($attempts as $a) {
-            $user = $DB->get_record('user', ['id' => $a->userid]);
+            $user = $users[$a->userid] ?? null;
             $statusbadge = ($a->status === 'graded') ? 'bg-success' : 'bg-warning text-dark';
             $gradedisplay = ($a->final_grade !== null) ? ('<strong>' . $a->final_grade . '</strong> / ' . $assessment->grade) : '--';
             if (!empty($a->teacher_override)) {
-                $gradedisplay .= ' <i class="fa fa-pencil text-primary" title="Grade overridden by instructor"></i>';
+                $gradedisplay .= ' <i class="fa fa-pencil text-primary" title="' .
+                    s(get_string('grade_overridden_tooltip', 'mod_aiassessment')) . '"></i>';
             }
 
             $reviewurl = new moodle_url('/mod/aiassessment/report.php', [
@@ -219,17 +282,18 @@ if ($attemptid && $action === 'review') {
             ]);
 
             echo '<tr>';
-            echo '<td>' . ($user ? fullname($user) : 'Unknown user') . '</td>';
+            echo '<td>' . ($user ? fullname($user) : get_string('unknown_user', 'mod_aiassessment')) . '</td>';
             echo '<td class="text-center">#' . $a->attemptnumber . '</td>';
             echo '<td class="text-center"><span class="badge rounded-pill ' . $statusbadge . '">' . ucfirst($a->status) . '</span></td>';
             echo '<td class="text-center">' . $gradedisplay . '</td>';
-            echo '<td>' . ($a->timecompleted ? userdate($a->timecompleted) : 'In progress') . '</td>';
+            echo '<td>' . ($a->timecompleted ? userdate($a->timecompleted) : get_string('in_progress_label', 'mod_aiassessment')) . '</td>';
             echo '<td class="text-end"><a href="' . $reviewurl->out() . '" class="btn btn-sm btn-outline-primary rounded-pill px-3">' . get_string('view_transcript', 'mod_aiassessment') . '</a></td>';
             echo '</tr>';
         }
     }
 
     echo '</tbody></table></div></div>';
+    echo $OUTPUT->paging_bar($totalattempts, $page, $perpage, $overviewurl);
 }
 
 echo $OUTPUT->footer();

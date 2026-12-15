@@ -68,12 +68,13 @@ class provider {
                 return $n8nresult;
             }
 
-            // Check if fallback on failure is enabled.
+            // Check if Core AI fallback on failure is enabled.
             $fallback = get_config('mod_aiassessment', 'coreai_fallback');
             $fallbackenabled = ($fallback !== false) ? (bool)$fallback : true;
             if (!$fallbackenabled) {
                 return $n8nresult;
             }
+            return static::call_core_ai($systemprompt, $userprompt, $contextid, $userid);
         }
 
         // Auto-detect / Priority order:
@@ -180,7 +181,7 @@ class provider {
 
         try {
             $action  = new \core_ai\aiactions\generate_text($contextid, $userid, $fullprompt);
-            $manager = new \core_ai\manager($DB);
+            $manager = class_exists('\core\di') ? \core\di::get(\core_ai\manager::class) : new \core_ai\manager($DB);
             $result  = $manager->process_action($action);
 
             if ($result->get_success()) {

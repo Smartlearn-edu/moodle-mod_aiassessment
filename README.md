@@ -1,6 +1,6 @@
 # AI Assessment (`mod_aiassessment`) — Free Community Edition
 
-[![Moodle](https://img.shields.io/badge/Moodle-4.5%20to%205.2+-orange.svg)](https://moodle.org)
+[![Moodle](https://img.shields.io/badge/Moodle-5.0+-orange.svg)](https://moodle.org)
 [![PHP](https://img.shields.io/badge/PHP-8.1%20%7C%208.2%20%7C%208.3%20%7C%208.4-blue.svg)](https://php.net)
 [![License](https://img.shields.io/badge/License-GPL%20v3-green.svg)](https://www.gnu.org/licenses/gpl-3.0.html)
 [![Maturity](https://img.shields.io/badge/Maturity-Stable-brightgreen.svg)](https://moodle.org/plugins/)
@@ -62,11 +62,13 @@ Instead of rigid multiple-choice questions, students engage in multi-turn dialog
 | **OSCE Healthcare Patient Simulation Mode** | ❌ | ✅ Included |
 | **Cohort Analytics & Competency Mapping** | ❌ | ✅ Included |
 
+Upgrade seamlessly in place (preserving all existing activities, attempts, and grades) at [SmartLearn Education](https://smartlearn.education).
+
 ---
 
 ## 📋 System Requirements
 
-- **Moodle**: 4.5, 5.0, 5.1, 5.2+
+- **Moodle**: 5.0+ (Build `2025041400` or higher)
 - **PHP**: 8.1, 8.2, 8.3, or 8.4
 - **Database**: MySQL 8.0+, MariaDB 10.6+, or PostgreSQL 13+
 

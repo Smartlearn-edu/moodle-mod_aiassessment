@@ -64,10 +64,17 @@ class submit_attempt extends external_api {
         require_capability('mod/aiassessment:submit', $context);
 
         $assessment = $DB->get_record('aiassessment', ['id' => $cm->instance], '*', MUST_EXIST);
-        $attempt = $DB->get_record('aiassessment_attempts', ['id' => $params['attemptid']], '*', MUST_EXIST);
+        $attempt = $DB->get_record('aiassessment_attempts', [
+            'id'           => $params['attemptid'],
+            'assessmentid' => $assessment->id,
+        ], '*', MUST_EXIST);
 
         // Security check: Verify attempt belongs to current user.
         if ((int)$attempt->userid !== (int)$USER->id) {
+            throw new \moodle_exception('error_no_active_attempt', 'mod_aiassessment');
+        }
+
+        if (!in_array($attempt->status, ['in_progress', 'grading_failed'], true)) {
             throw new \moodle_exception('error_no_active_attempt', 'mod_aiassessment');
         }
 

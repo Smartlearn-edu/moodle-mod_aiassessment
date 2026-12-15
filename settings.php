@@ -134,4 +134,11 @@ if ($ADMIN->fulltree) {
         '8',
         PARAM_INT
     ));
+
+    // Section 3: Pro Edition Information (Admin Settings Only).
+    $settings->add(new admin_setting_heading(
+        'mod_aiassessment/pro_upgrade_heading',
+        get_string('pro_upgrade_heading', 'mod_aiassessment'),
+        get_string('pro_upgrade_desc', 'mod_aiassessment')
+    ));
 }

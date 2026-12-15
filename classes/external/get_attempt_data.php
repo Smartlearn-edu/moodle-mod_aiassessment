@@ -61,9 +61,13 @@ class get_attempt_data extends external_api {
         [$course, $cm] = get_course_and_cm_from_cmid($params['cmid'], 'aiassessment');
         $context = \context_module::instance($cm->id);
         self::validate_context($context);
+        require_capability('mod/aiassessment:view', $context);
 
         $assessment = $DB->get_record('aiassessment', ['id' => $cm->instance], '*', MUST_EXIST);
-        $attempt = $DB->get_record('aiassessment_attempts', ['id' => $params['attemptid']], '*', MUST_EXIST);
+        $attempt = $DB->get_record('aiassessment_attempts', [
+            'id'           => $params['attemptid'],
+            'assessmentid' => $assessment->id,
+        ], '*', MUST_EXIST);
 
         // Security check: Must be owner or teacher with grade capability.
         $canviewany = has_capability('mod/aiassessment:grade', $context);
@@ -117,7 +121,7 @@ class get_attempt_data extends external_api {
             'success'         => new external_value(PARAM_BOOL, 'Operation success'),
             'attemptid'       => new external_value(PARAM_INT, 'Attempt ID'),
             'attemptnumber'   => new external_value(PARAM_INT, 'Attempt number'),
-            'status'          => new external_value(PARAM_ALPHA, 'Status string'),
+            'status'          => new external_value(PARAM_ALPHANUMEXT, 'Status string'),
             'turns_count'     => new external_value(PARAM_INT, 'Current turns count'),
             'min_turns'       => new external_value(PARAM_INT, 'Min turns required'),
             'max_turns'       => new external_value(PARAM_INT, 'Max turns allowed'),

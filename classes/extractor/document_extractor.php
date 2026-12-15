@@ -61,6 +61,13 @@ class document_extractor {
      * @return string Extracted text content.
      */
     public static function extract_file_text(\stored_file $file): string {
+        $cache = \cache::make('mod_aiassessment', 'document_text');
+        $cachekey = $file->get_contenthash();
+        $cached = $cache->get($cachekey);
+        if ($cached !== false) {
+            return (string)$cached;
+        }
+
         $filename = strtolower($file->get_filename());
         $ext = pathinfo($filename, PATHINFO_EXTENSION);
 
@@ -83,6 +90,7 @@ class document_extractor {
             $text = mb_substr($text, 0, self::MAX_EXTRACT_CHARS) . "\n\n[Reference document truncated due to length]";
         }
 
+        $cache->set($cachekey, $text);
         return $text;
     }
 
@@ -118,7 +126,7 @@ class document_extractor {
         $xml = str_replace('</w:tr>', "\n", $xml);
         $xml = str_replace('</w:tc>', "\t", $xml);
 
-        $text = strip_tags($xml);
+        $text = html_entity_decode(strip_tags($xml), ENT_QUOTES | ENT_XML1, 'UTF-8');
         // Normalize whitespace.
         $text = preg_replace("/\n{3,}/", "\n\n", $text);
 
@@ -126,18 +134,45 @@ class document_extractor {
     }
 
     /**
-     * Extracts text from a PDF file using stream decoding.
+     * Extracts text from a PDF file using pdftotext if available, with stream fallback.
      *
      * @param \stored_file $file Stored file instance.
      * @return string Extracted text.
      */
     protected static function extract_pdf(\stored_file $file): string {
+        global $CFG;
+
+        // Prefer system pdftotext binary for full Unicode/CID/RTL PDF support.
+        $pdftotextbin = null;
+        if (!empty($CFG->pathtopdftotext) && is_executable($CFG->pathtopdftotext)) {
+            $pdftotextbin = $CFG->pathtopdftotext;
+        } else if (is_executable('/usr/bin/pdftotext')) {
+            $pdftotextbin = '/usr/bin/pdftotext';
+        }
+
+        if ($pdftotextbin !== null && function_exists('exec')) {
+            $tempdir = make_request_directory();
+            $tempfile = $tempdir . '/' . $file->get_contenthash() . '.pdf';
+            $file->copy_content_to($tempfile);
+
+            $output = [];
+            $returncode = 0;
+            $cmd = escapeshellcmd($pdftotextbin) . ' -enc UTF-8 ' . escapeshellarg($tempfile) . ' -';
+            @exec($cmd, $output, $returncode);
+            if ($returncode === 0 && !empty($output)) {
+                $extracted = trim(implode("\n", $output));
+                if ($extracted !== '') {
+                    return $extracted;
+                }
+            }
+        }
+
         $content = $file->get_content();
         if (empty($content)) {
             return '';
         }
 
-        // Basic PDF text stream parser without heavy external dependencies.
+        // Basic PDF text stream parser without external dependencies.
         $text = '';
         if (preg_match_all('/stream[\r\n]+(.*?)[\r\n]+endstream/s', $content, $matches)) {
             foreach ($matches[1] as $stream) {
@@ -161,14 +196,14 @@ class document_extractor {
             }
         }
 
-        // Fallback: If regex extraction yielded very little, scan for readable ASCII chunks.
-        if (mb_strlen(trim($text)) < 50) {
-            $clean = preg_replace('/[^\x20-\x7E\t\r\n]/', ' ', $content);
-            if (preg_match_all('/[a-zA-Z0-9\s.,?!;:()\/\-]{10,}/', $clean, $matches)) {
-                $text = implode("\n", $matches[0]);
-            }
+        $text = trim($text);
+        if ($text === '') {
+            debugging(
+                'mod_aiassessment: Could not extract readable text from PDF "' . $file->get_filename() . '".',
+                DEBUG_DEVELOPER
+            );
         }
 
-        return trim($text);
+        return $text;
     }
 }

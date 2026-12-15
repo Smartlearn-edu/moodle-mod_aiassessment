@@ -33,6 +33,7 @@ $attempt    = $DB->get_record('aiassessment_attempts', ['id' => $attemptid, 'ass
 
 require_login($course, true, $cm);
 $context = context_module::instance($cm->id);
+require_capability('mod/aiassessment:view', $context);
 
 $isgrader = has_capability('mod/aiassessment:grade', $context);
 if ((int)$attempt->userid !== (int)$USER->id && !$isgrader) {
@@ -45,12 +46,11 @@ $criteria = !empty($attempt->rubric_breakdown) ? json_decode($attempt->rubric_br
 $strengths = !empty($attempt->strengths) ? json_decode($attempt->strengths, true) : [];
 $improvements = !empty($attempt->improvements) ? json_decode($attempt->improvements, true) : [];
 
-$filename = clean_filename('Assessment_' . $assessment->name . '_' . fullname($student) . '_Attempt' . $attempt->attemptnumber . '.html');
-
+$timeformat = get_string('strftimetime24', 'langconfig');
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<?php echo s(current_language()); ?>" dir="<?php echo right_to_left() ? 'rtl' : 'ltr'; ?>">
 <head>
     <meta charset="UTF-8">
     <title><?php echo s($assessment->name . ' - ' . fullname($student)); ?></title>
@@ -77,32 +77,32 @@ header('Content-Type: text/html; charset=utf-8');
 </head>
 <body>
     <div class="no-print" style="text-align: right; margin-bottom: 20px;">
-        <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
+        <button id="ai-print-btn" class="print-btn"><?php echo get_string('print_save_pdf', 'mod_aiassessment'); ?></button>
     </div>
 
     <div class="header">
-        <h1 class="title"><?php echo s($assessment->name); ?> - Assessment Report</h1>
+        <h1 class="title"><?php echo s($assessment->name) . ' - ' . get_string('report_title_suffix', 'mod_aiassessment'); ?></h1>
         <div class="meta">
-            <strong>Student:</strong> <?php echo fullname($student); ?> (<?php echo s($student->email); ?>) &bull;
-            <strong>Course:</strong> <?php echo s($course->fullname); ?> &bull;
-            <strong>Attempt:</strong> #<?php echo $attempt->attemptnumber; ?> &bull;
-            <strong>Date:</strong> <?php echo userdate($attempt->timecompleted ?: time()); ?>
+            <strong><?php echo get_string('student_name', 'mod_aiassessment'); ?>:</strong> <?php echo fullname($student); ?> (<?php echo s($student->email); ?>) &bull;
+            <strong><?php echo get_string('course'); ?>:</strong> <?php echo s($course->fullname); ?> &bull;
+            <strong><?php echo get_string('attempt_num', 'mod_aiassessment'); ?>:</strong> #<?php echo $attempt->attemptnumber; ?> &bull;
+            <strong><?php echo get_string('date_submitted', 'mod_aiassessment'); ?>:</strong> <?php echo userdate($attempt->timecompleted ?: time()); ?>
         </div>
     </div>
 
     <div class="score-box">
         <div class="score-num"><?php echo ($attempt->final_grade !== null ? $attempt->final_grade : 0); ?> / <?php echo $assessment->grade; ?></div>
-        <div>Score Percentage: <strong><?php echo round((float)$attempt->raw_grade, 1); ?>%</strong></div>
+        <div><?php echo get_string('score_percentage_label', 'mod_aiassessment'); ?>: <strong><?php echo round((float)$attempt->raw_grade, 1); ?>%</strong></div>
         <?php if (!empty($attempt->teacher_override)) : ?>
-            <div style="color: #0284c7; font-size: 13px; margin-top: 5px;">* Grade moderated and adjusted by instructor</div>
+            <div style="color: #0284c7; font-size: 13px; margin-top: 5px;"><?php echo get_string('grade_moderated_note', 'mod_aiassessment'); ?></div>
         <?php endif; ?>
     </div>
 
-    <div class="section-title">Evaluation Summary</div>
+    <div class="section-title"><?php echo get_string('overall_feedback_title', 'mod_aiassessment'); ?></div>
     <p><?php echo nl2br(s($attempt->feedback_summary ?? '')); ?></p>
 
     <?php if (!empty($criteria)) : ?>
-        <div class="section-title">Criteria Scoring Breakdown</div>
+        <div class="section-title"><?php echo get_string('rubric_breakdown_title', 'mod_aiassessment'); ?></div>
         <?php foreach ($criteria as $c) : ?>
             <div class="criterion">
                 <div class="criterion-head">
@@ -115,7 +115,7 @@ header('Content-Type: text/html; charset=utf-8');
     <?php endif; ?>
 
     <?php if (!empty($strengths)) : ?>
-        <div class="section-title">Key Strengths</div>
+        <div class="section-title"><?php echo get_string('strengths_title', 'mod_aiassessment'); ?></div>
         <ul>
             <?php foreach ($strengths as $st) : ?>
                 <li style="color: #166534; margin-bottom: 4px;"><?php echo s($st); ?></li>
@@ -124,7 +124,7 @@ header('Content-Type: text/html; charset=utf-8');
     <?php endif; ?>
 
     <?php if (!empty($improvements)) : ?>
-        <div class="section-title">Areas for Improvement</div>
+        <div class="section-title"><?php echo get_string('improvements_title', 'mod_aiassessment'); ?></div>
         <ul>
             <?php foreach ($improvements as $imp) : ?>
                 <li style="color: #9a3412; margin-bottom: 4px;"><?php echo s($imp); ?></li>
@@ -132,17 +132,22 @@ header('Content-Type: text/html; charset=utf-8');
         </ul>
     <?php endif; ?>
 
-    <div class="section-title">Full Dialogue Transcript</div>
+    <div class="section-title"><?php echo get_string('full_transcript_title', 'mod_aiassessment'); ?></div>
     <?php foreach ($messages as $m) : ?>
         <?php
         $isuser = ($m->role === 'user');
-        $sender = $isuser ? fullname($student) : 'AI Examiner';
+        $sender = $isuser ? fullname($student) : get_string('role_examiner', 'mod_aiassessment');
         $bclass = $isuser ? 'bubble-user' : 'bubble-ai';
         ?>
         <div class="transcript-bubble <?php echo $bclass; ?>">
-            <div class="bubble-sender"><?php echo s($sender); ?> (<?php echo userdate($m->timecreated, '%H:%M'); ?>)</div>
+            <div class="bubble-sender"><?php echo s($sender); ?> (<?php echo userdate($m->timecreated, $timeformat); ?>)</div>
             <div><?php echo nl2br(s($m->content)); ?></div>
         </div>
     <?php endforeach; ?>
+    <script>
+        document.getElementById('ai-print-btn')?.addEventListener('click', function() {
+            window.print();
+        });
+    </script>
 </body>
 </html>
